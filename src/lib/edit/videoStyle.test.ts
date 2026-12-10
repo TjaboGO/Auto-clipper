@@ -30,7 +30,10 @@ const answer = {
   music: true,
   music_mood: 'energisk hiphop',
   music_volume: 'medium',
-  sound_effects: ['whoosh', 'pop'],
+  sfx_at_cuts: 'whoosh',
+  sfx_on_emojis: true,
+  sfx_on_title: 'other',
+  sound_effects: ['skivskrap'],
   progress_bar: true,
   progress_color: '#FF4D4D',
   progress_position: 'top',
@@ -65,7 +68,9 @@ test('Gemini\'s answer becomes a template in our own settings', () => {
   assert.match(notes, /Formatet är 9:16/);
   assert.match(notes, /B-roll ofta/);
   assert.match(notes, /Musik: energisk hiphop, mellan volym/);
-  assert.match(notes, /Ljudeffekter \(whoosh, pop\) kan appen inte/);
+  assert.match(notes, /Andra ljudeffekter \(skivskrap\) kan appen inte/);
+  assert.match(notes, /Ljudet vid klippen eller rubriken finns inte/);
+  assert.deepEqual(style.sfx, { cuts: 'whoosh', emojis: true, title: 'none', volume: 0.6 });
   assert.match(notes, /Övergången vid klippen \(snabb vit swipe\) finns inte/);
   assert.match(notes, /Kan inte göras än: varm färgsättning/);
 });

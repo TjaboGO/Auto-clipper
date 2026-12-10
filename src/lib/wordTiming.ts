@@ -417,9 +417,19 @@ export function fitToSpeech(words: TimedWord[], loudness: Loudness): TimedWord[]
     // Too little speech found to trust (music, noise, a whisper): keep the even split.
     if (spans.length === 0 || speech < FIT_MIN_SPEECH * (last.end - first.start)) return;
     const laid = layOverSpans(idx.map((i) => out[i]), spans);
+    // A word never spans a silence: it stays in the stretch of speech that
+    // holds most of it, so the pause between them stays a pause.
+    const spanAt = (t: number) => spans.findIndex((span) => t >= span.start - 1e-6 && t <= span.end + 1e-6);
     idx.forEach((i, j) => {
-      out[i].start = laid[j].start;
-      out[i].end = Math.max(laid[j].end, laid[j].start + 0.05);
+      let { start, end } = laid[j];
+      const a = spanAt(start);
+      const b = spanAt(end);
+      if (a >= 0 && b >= 0 && a !== b) {
+        if (spans[a].end - start >= end - spans[b].start) end = spans[a].end;
+        else start = spans[b].start;
+      }
+      out[i].start = start;
+      out[i].end = Math.max(end, start + 0.05);
     });
   });
   return out;

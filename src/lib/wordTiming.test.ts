@@ -363,3 +363,15 @@ test('with too little speech in the audio, the even split is kept', () => {
   ];
   assert.deepEqual(fitToSpeech(words, quiet), words);
 });
+
+test('a word laid over speech never spans the pause between two stretches', () => {
+  // Speech 0-1 s and 2.5-3.5 s; three words of equal weight: the middle one
+  // would straddle the pause.
+  const values = new Float32Array(400).map((_, f) => ((f < 100 || (f >= 250 && f < 350)) ? 3000 : 20));
+  const words = ['ett', 'tva', 'tre'].map((text, i) => ({ text, start: i, end: i + 1, seg: 0 }));
+  const fitted = fitToSpeech(words, { offset: 0, rate: 100, values });
+  for (const w of fitted) assert.ok(w.end <= 1.05 || w.start >= 2.45, `${w.text} ${w.start}-${w.end} spans the pause`);
+  // So the pause is there to cut: a gap of over a second between two words.
+  const gaps = fitted.slice(1).map((w, i) => w.start - fitted[i].end);
+  assert.ok(Math.max(...gaps) > 1.2);
+});

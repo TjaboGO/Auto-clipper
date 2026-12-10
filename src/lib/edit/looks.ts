@@ -37,6 +37,7 @@ export const BUILT_IN_LOOKS: BuiltInLook[] = [
       progress: noBar,
       removeFillers: true,
       removePauses: true,
+      sfx: { cuts: 'none', emojis: false, title: 'none', volume: 0.6 },
     },
   },
   {
@@ -53,6 +54,7 @@ export const BUILT_IN_LOOKS: BuiltInLook[] = [
       progress: { enabled: true, color: '#FFD23F', position: 'bottom' },
       removeFillers: true,
       removePauses: true,
+      sfx: { cuts: 'whoosh', emojis: true, title: 'pop', volume: 0.6 },
     },
   },
   {
@@ -69,6 +71,7 @@ export const BUILT_IN_LOOKS: BuiltInLook[] = [
       progress: { enabled: true, color: '#7C5CFF', position: 'top' },
       removeFillers: true,
       removePauses: false,
+      sfx: { cuts: 'none', emojis: false, title: 'ding', volume: 0.45 },
     },
   },
   {
@@ -85,6 +88,7 @@ export const BUILT_IN_LOOKS: BuiltInLook[] = [
       progress: noBar,
       removeFillers: false,
       removePauses: true,
+      sfx: { cuts: 'whoosh', emojis: true, title: 'none', volume: 0.5 },
     },
   },
   {
@@ -101,6 +105,7 @@ export const BUILT_IN_LOOKS: BuiltInLook[] = [
       progress: noBar,
       removeFillers: true,
       removePauses: false,
+      sfx: { cuts: 'none', emojis: false, title: 'none', volume: 0.6 },
     },
   },
   {
@@ -117,6 +122,7 @@ export const BUILT_IN_LOOKS: BuiltInLook[] = [
       progress: { enabled: true, color: '#FFFFFF', position: 'bottom' },
       removeFillers: true,
       removePauses: true,
+      sfx: { cuts: 'whoosh', emojis: false, title: 'ding', volume: 0.5 },
     },
   },
   {
@@ -133,6 +139,7 @@ export const BUILT_IN_LOOKS: BuiltInLook[] = [
       progress: noBar,
       removeFillers: true,
       removePauses: false,
+      sfx: { cuts: 'none', emojis: true, title: 'none', volume: 0.6 },
     },
   },
   {
@@ -149,6 +156,7 @@ export const BUILT_IN_LOOKS: BuiltInLook[] = [
       progress: { enabled: true, color: '#FF4D4D', position: 'top' },
       removeFillers: true,
       removePauses: false,
+      sfx: { cuts: 'click', emojis: false, title: 'ding', volume: 0.45 },
     },
   },
   {
@@ -165,6 +173,7 @@ export const BUILT_IN_LOOKS: BuiltInLook[] = [
       progress: noBar,
       removeFillers: false,
       removePauses: false,
+      sfx: { cuts: 'none', emojis: false, title: 'none', volume: 0.6 },
     },
   },
 ];

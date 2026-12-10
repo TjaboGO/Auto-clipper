@@ -88,6 +88,8 @@ export const config = {
   fontsDir: path.join(process.cwd(), 'assets', 'fonts'),
   // Emoji images for the captions (see edit/emoji.ts).
   emojiDir: path.join(process.cwd(), 'assets', 'emoji'),
+  // The app's own sound effects (made by scripts/make_sfx.sh).
+  sfxDir: path.join(process.cwd(), 'assets', 'sfx'),
   smartCropScript: path.join(process.cwd(), 'scripts', 'smart_crop.py'),
   // YuNet face detector (OpenCV Zoo, MIT license) used by smart_crop.py.
   faceModel: path.join(process.cwd(), 'assets', 'models', 'face_detection_yunet_2023mar.onnx'),

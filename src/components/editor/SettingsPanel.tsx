@@ -29,6 +29,8 @@ import { BROLL_DURATION, captionPreset, DEFAULT_MUSIC_VOLUME, LOGO_CORNERS, pres
 import { CAPTION_LANGUAGES, captionLanguage } from '@/lib/edit/translation';
 import { CUT_TRANSITIONS, ZOOM_LEVELS, ZOOM_STYLES } from '@/lib/edit/zoom';
 import { BUILT_IN_LOOKS } from '@/lib/edit/looks';
+import { sfxSound } from '@/lib/edit/sfx';
+import { playSfx } from './sfxPlayer';
 import type {
   AspectRatio,
   BrandInfo,
@@ -1065,6 +1067,55 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
         {tab === 'sound' && (
           <>
+            <Section title="Ljudeffekter">
+              {(
+                [
+                  ['cuts', 'Vid klippen', ['none', 'whoosh', 'pop', 'click']],
+                  ['title', 'När rubriken kommer', ['none', 'ding', 'whoosh', 'pop']],
+                ] as const
+              ).map(([key, label, choices]) => (
+                <div key={key} className="space-y-1.5">
+                  <p className="text-sm">{label}</p>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {choices.map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          set({ ...edit, sfx: { ...edit.sfx, [key]: id } });
+                          if (id !== 'none') void playSfx(id, edit.sfx.volume);
+                        }}
+                        className={`rounded-md border px-2 py-1.5 text-xs ${edit.sfx[key] === id ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
+                      >
+                        {id === 'none' ? 'Inget' : sfxSound(id)?.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <Toggle
+                label="Pop när en emoji dyker upp"
+                checked={edit.sfx.emojis}
+                onChange={(v) => {
+                  set({ ...edit, sfx: { ...edit.sfx, emojis: v } });
+                  if (v) void playSfx('pop', edit.sfx.volume);
+                }}
+              />
+              <Slider
+                label="Volym"
+                value={edit.sfx.volume}
+                min={0.1}
+                max={1}
+                step={0.05}
+                format={(v) => `${Math.round(v * 100)} %`}
+                onChange={(v, key) => set({ ...edit, sfx: { ...edit.sfx, volume: v } }, key)}
+              />
+              <p className="text-xs text-gray-400">
+                {edit.sfx.cuts !== 'none' && props.cuts === 0
+                  ? 'Klippet har inga klipp än: ta bort ord eller pauser för att höra ljudet vid klippen.'
+                  : 'Appens egna ljud. Du hör dem i förhandsvisningen när klippet spelas.'}
+              </p>
+            </Section>
             <Section title="Bakgrundsmusik">
               {tracks.length > 0 ? (
                 <div className="space-y-1.5">

@@ -101,3 +101,19 @@ test('a project without sound or extras is just the cut video', () => {
   assert.match(xml, /<audio><numOutputChannels>2<\/numOutputChannels><format>.*?<\/format><\/audio>/);
   assert.match(xml, /<clipitem id="video-1">.*?<start>0<\/start><end>125<\/end>/);
 });
+
+test('the sound effects get their own pair of audio tracks after the music', () => {
+  const xml = buildXmeml({
+    name: 'x',
+    rate: { timebase: 30, ntsc: false },
+    width: 1080,
+    height: 1920,
+    video: { file: 'video.mp4', duration: 6, start: 0, hasAudio: true },
+    kept: [{ start: 0, end: 5 }],
+    music: { file: 'musik.wav', duration: 5 },
+    effects: { file: 'effekter.wav', duration: 5 },
+  });
+  const audio = xml.slice(xml.indexOf('<audio><numOutputChannels>'));
+  assert.equal(audio.match(/<track>/g)?.length, 6);
+  assert.match(xml, /<clipitem id="effects-2">.*?<start>0<\/start><end>150<\/end>.*?<trackindex>2<\/trackindex>/);
+});

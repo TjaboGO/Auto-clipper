@@ -212,3 +212,19 @@ test('flashes at the cuts are a white box switched on around each cut', () => {
   const { graph } = buildRenderGraph(input({ flash: [{ start: 1.97, end: 2.09 }, { start: 3.47, end: 3.59 }] }));
   assert.match(graph, /drawbox=x=0:y=0:w=iw:h=ih:color=white@0\.45:t=fill:enable='between\(t,1\.97,2\.09\)\+between\(t,3\.47,3\.59\)'/);
 });
+
+test('sound effects are delayed to their moments and mixed over the clip sound', () => {
+  const sfx = { sounds: [{ input: 3, times: [0, 2.5] }, { input: 4, times: [1.2] }], volume: 0.5 };
+  const { graph, maps } = buildRenderGraph(input({ sfx }));
+  assert.match(graph, /\[3:a\]aformat=sample_rates=48000:channel_layouts=stereo,volume=0\.5,asplit=2\[sx0_0\]\[sx0_1\]/);
+  assert.match(graph, /\[sx0_1\]adelay=delays=2500:all=1\[sd0_1\]/);
+  assert.match(graph, /\[4:a\]aformat=sample_rates=48000:channel_layouts=stereo,volume=0\.5\[sx1_0\];\[sx1_0\]adelay=delays=1200:all=1\[sd1_0\]/);
+  assert.match(graph, /\[sd0_0\]\[sd0_1\]\[sd1_0\]amix=inputs=3:duration=longest:dropout_transition=0:normalize=0\[sfx\]/);
+  assert.match(graph, /\[0:a:0\]\[sfx\]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0\.95\[final\]/);
+  assert.deepEqual(maps, ['-map', '[vout]', '-map', '[final]']);
+  // Without sound of its own, the effects are padded to the clip's length.
+  const silent = buildRenderGraph(input({ sfx, hasAudio: false }));
+  assert.match(silent.graph, /\[sfx\]apad=whole_dur=5,atrim=end=5\[final\]/);
+  // Nothing chosen: the graph is as before.
+  assert.doesNotMatch(buildRenderGraph(input({})).graph, /adelay/);
+});

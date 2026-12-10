@@ -662,6 +662,9 @@ const videoStyleSchema: Schema = {
     music: { type: Type.BOOLEAN },
     music_mood: { type: Type.STRING },
     music_volume: enumOf(VIDEO_STYLE_CHOICES.musicVolume),
+    sfx_at_cuts: enumOf(VIDEO_STYLE_CHOICES.sfxAtCuts),
+    sfx_on_emojis: { type: Type.BOOLEAN },
+    sfx_on_title: enumOf(VIDEO_STYLE_CHOICES.sfxOnTitle),
     sound_effects: { type: Type.ARRAY, items: { type: Type.STRING } },
     progress_bar: { type: Type.BOOLEAN },
     progress_color: { type: Type.STRING },
@@ -705,8 +708,10 @@ sentences).
 (a short white flash) or other (then describe it in "cut_transition_other", else leave it empty).
 - "broll": how often stock footage or other images cover the speaker.
 - Sound: "music" if there is background music, its "music_mood" (genre, mood, tempo, in Swedish) \
-and "music_volume" under the voice; "sound_effects" every kind of sound effect you hear (whoosh, \
-pop, ding, record scratch ...), in Swedish, empty if none.
+and "music_volume" under the voice. Sound effects: "sfx_at_cuts" the sound at the jump cuts \
+(whoosh, pop, click, other or none), "sfx_on_emojis" if a pop plays when an emoji appears, \
+"sfx_on_title" the sound when the headline comes in, and "sound_effects" any OTHER sound effects \
+you hear (record scratch, laugh track, cash register ...), in Swedish, empty if none.
 - "progress_bar", "progress_color" (#RRGGBB) and "progress_position": a bar showing how far into \
 the clip you are.
 - "other_effects": anything else that makes the style recognisable and isn't covered above \

@@ -95,6 +95,8 @@ export interface NleProject {
   broll?: (NleMedia & { start: number })[];
   /** Background music from the start of the clip. */
   music?: NleMedia | null;
+  /** The sound effects, as one track from the start of the clip. */
+  effects?: NleMedia | null;
 }
 
 function esc(text: string): string {
@@ -262,6 +264,21 @@ export function buildXmeml(p: NleProject): string {
       audioTracks.push([
         itemXml(
           { id: `music-${channel}`, media: p.music, cut: musicCut, kind: 'audio', channel },
+          files,
+          { video: false, audio: true },
+          rate,
+        ),
+      ]);
+    }
+  }
+
+  // A5 and A6: the sound effects.
+  const effectsCut = p.effects ? wholeCut(p.effects, 0, lengthSec, rate) : null;
+  if (p.effects && effectsCut) {
+    for (const channel of [1, 2]) {
+      audioTracks.push([
+        itemXml(
+          { id: `effects-${channel}`, media: p.effects, cut: effectsCut, kind: 'audio', channel },
           files,
           { video: false, audio: true },
           rate,

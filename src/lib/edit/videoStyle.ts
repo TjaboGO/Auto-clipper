@@ -35,6 +35,9 @@ export interface VideoStyleAnalysis {
   music: boolean;
   music_mood: string;
   music_volume: string;
+  sfx_at_cuts: string;
+  sfx_on_emojis: boolean;
+  sfx_on_title: string;
   sound_effects: string[];
   progress_bar: boolean;
   progress_color: string;
@@ -54,6 +57,8 @@ export const VIDEO_STYLE_CHOICES = {
   broll: ['never', 'rare', 'often'],
   musicVolume: ['low', 'medium', 'high'],
   progressPosition: ['top', 'bottom'],
+  sfxAtCuts: ['none', 'whoosh', 'pop', 'click', 'other'],
+  sfxOnTitle: ['none', 'ding', 'whoosh', 'pop', 'other'],
 } as const;
 
 const LAYOUT_LABELS: Record<string, string> = {
@@ -142,6 +147,12 @@ export function styleFromAnalysis(
     },
     removeFillers: a.fillers_removed === true,
     removePauses: a.pauses_removed === true,
+    sfx: {
+      cuts: ((c) => (c === 'other' ? 'none' : c))(pick(a.sfx_at_cuts, VIDEO_STYLE_CHOICES.sfxAtCuts, 'none')),
+      emojis: a.sfx_on_emojis === true,
+      title: ((t) => (t === 'other' ? 'none' : t))(pick(a.sfx_on_title, VIDEO_STYLE_CHOICES.sfxOnTitle, 'none')),
+      volume: 0.6,
+    },
   };
 
   // What to do by hand, and what the app can't do (yet).
@@ -162,7 +173,10 @@ export function styleFromAnalysis(
     notes.push(`Musik${mood ? `: ${mood}` : ''}, ${volume} volym. Välj en egen låt i den stämningen under Musik.`);
   }
   const sounds = list(a.sound_effects);
-  if (sounds.length) notes.push(`Ljudeffekter (${sounds.join(', ')}) kan appen inte lägga in än.`);
+  if (sounds.length) notes.push(`Andra ljudeffekter (${sounds.join(', ')}) kan appen inte lägga in än.`);
+  if (a.sfx_at_cuts === 'other' || a.sfx_on_title === 'other') {
+    notes.push('Ljudet vid klippen eller rubriken finns inte bland appens ljud. Välj det närmaste under Ljud i redigeraren.');
+  }
   if (cut === 'other') {
     const other = text(a.cut_transition_other, 80);
     notes.push(`Övergången vid klippen${other ? ` (${other})` : ''} finns inte i appen än. Mallen använder ingen övergång.`);

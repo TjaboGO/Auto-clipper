@@ -13,6 +13,7 @@ import { flashWindows, planGlides, zoomPlan } from './edit/zoom';
 import { ffmpegRate, nleRate } from './nle';
 import { probeFrameRate } from './probe';
 import { brollShows } from './edit/broll';
+import { sfxBySound, sfxEvents, sfxSound } from './edit/sfx';
 import { brollPath, downloadVideo } from './pexels';
 import { defaultCaptionPosition, framePanels, logoRect, OUTPUT_SIZES, progressRect, resolveLayout, type Panel, type ResolvedLayout } from './edit/layout';
 import {
@@ -123,6 +124,29 @@ export function clipGraphics(opts: {
 }
 
 /**
+ * The clip's sound effects: the ffmpeg inputs (one per sound used) and when
+ * each sound plays, on the finished clip's timeline.
+ */
+export function clipSfx(
+  edit: ClipEdit,
+  kept: TimeRange[],
+  graphics: Pick<ClipGraphics, 'emojis'>,
+  duration: number,
+): { inputs: string[]; sounds: { sound: string; times: number[] }[] } {
+  const titleShown = edit.title.enabled && edit.title.text.trim() !== '';
+  const events = sfxEvents(edit.sfx, kept, graphics.emojis.map((e) => e.start), titleShown, duration);
+  const inputs: string[] = [];
+  const sounds: { sound: string; times: number[] }[] = [];
+  for (const group of sfxBySound(events)) {
+    const file = path.join(config.sfxDir, sfxSound(group.sound)?.file ?? '');
+    if (!fs.existsSync(file)) continue;
+    inputs.push('-i', file);
+    sounds.push(group);
+  }
+  return { inputs, sounds };
+}
+
+/**
  * Render one clip as edited, in a single ffmpeg pass: read [start,end] of
  * the source, frame it (follow the speaker, split screen, facecam, screen,
  * group or the whole frame) in the chosen format, cut out removed words
@@ -178,6 +202,10 @@ export async function renderClipEdit(opts: {
   const track = edit.music ? musicTrack(edit.music.track) : null;
   const musicInputs = track ? ['-stream_loop', '-1', '-t', String(Math.max(0.2, duration)), '-i', track.path] : [];
   const music = track && edit.music ? { input: nextInput++, volume: edit.music.volume } : undefined;
+  // Sound effects: one input per sound, played at each of its moments.
+  const sfx = clipSfx(edit, kept, graphics, duration);
+  const sfxInputs = sfx.inputs;
+  const sounds = sfx.sounds.map((s) => ({ input: nextInput++, times: s.times }));
 
   // Framing keyframes are source times; ffmpeg's t starts at 0 at `start`.
   const auto = data.analysis?.keyframes ?? [];
@@ -202,6 +230,7 @@ export async function renderClipEdit(opts: {
     broll,
     music,
     progress: graphics.progress,
+    sfx: sounds.length ? { sounds, volume: edit.sfx?.volume ?? 0.6 } : undefined,
     zoom: plan ? { plan, rate: planGlides(plan) ? ffmpegRate(nleRate(await probeFrameRate(sourcePath))) : undefined } : undefined,
     flash: edit.transition === 'flash' ? flashWindows(kept) : undefined,
   });
@@ -220,6 +249,7 @@ export async function renderClipEdit(opts: {
       ...graphics.inputs,
       ...brollInputs,
       ...musicInputs,
+      ...sfxInputs,
       '-filter_complex_script', graphPath,
       ...maps,
       ...(opts.master ? ['-r', opts.master.rate] : []),

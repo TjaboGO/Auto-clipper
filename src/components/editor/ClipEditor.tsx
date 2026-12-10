@@ -9,6 +9,7 @@ import { CAPTION_FONTS, setCustomFonts } from '@/lib/edit/fonts';
 import { sentencesToTranslate, translatedWords } from '@/lib/edit/translation';
 import { clipEmojiShows, EMOJIS, emojiRect } from '@/lib/edit/emoji';
 import { flashWindows, zoomPlan } from '@/lib/edit/zoom';
+import { sfxEvents } from '@/lib/edit/sfx';
 import {
   applyReframe,
   clipWords,
@@ -147,6 +148,14 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
     [resolved.layout, edit, spokenWords, kept, duration],
   );
   const flash = useMemo(() => (edit.transition === 'flash' ? flashWindows(kept) : []), [edit.transition, kept]);
+  // The same sound effects, at the same moments, as the render.
+  const sfx = useMemo(
+    () => ({
+      events: sfxEvents(edit.sfx, kept, emojis.map((e) => e.start), edit.title.enabled && edit.title.text.trim() !== '', duration),
+      volume: edit.sfx?.volume ?? 0.6,
+    }),
+    [edit.sfx, kept, emojis, edit.title.enabled, edit.title.text, duration],
+  );
   const musicPreview = useMemo(() => {
     const track = edit.music && brand.music?.find((t) => t.id === edit.music?.track);
     return track && edit.music ? { url: musicUrl(track.id), volume: edit.music.volume, duration: track.duration } : null;
@@ -677,6 +686,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
             emojiRect={emojiRect(metrics)}
             zoom={zoom}
             flash={flash}
+            sfx={sfx}
             music={musicPreview}
             broll={brollPreview}
           />

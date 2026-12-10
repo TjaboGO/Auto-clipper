@@ -69,6 +69,9 @@ och appen:
     Och gör en mall av en video du gillar: ladda upp den eller klistra in en länk, så tittar och
     lyssnar Gemini på den och appen sparar stilen som en mall, med en lista över det appen inte kan
     göra än
+26. Lägger in ljudeffekter: whoosh, pop eller klick vid klippen, pop när en emoji dyker upp och ett
+    ding när rubriken kommer. Ljuden är appens egna (gjorda med ffmpeg, `scripts/make_sfx.sh`) och
+    hörs både i förhandsvisningen och i den färdiga videon
 
 Allt körs i en enda container: Next.js-appen, ffmpeg för videoklippning, Python/OpenCV för
 ansiktsspårningen och faster-whisper för ordtimingen.
@@ -410,8 +413,8 @@ ordtiming, `yt-dlp` för YouTube-nedladdning.
 18. ~~Metoder från open source-projekt: scenbyten, ordtider som följer ljudet, bättre zoom och
     bästa bilden för omslag~~ (klar)
 19. ~~Nio färdiga stilar, och mall från en video du gillar~~ (klar)
-20. Ljudeffekter: whoosh eller pop vid klippen, pop när en emoji dyker upp, ett ljud när rubriken
-    kommer
+20. ~~Ljudeffekter: whoosh eller pop vid klippen, pop när en emoji dyker upp, ett ljud när rubriken
+    kommer~~ (klar)
 21. Fler övergångar (Svep, Glitch) och färgsättning (varm, kall, filmisk, svartvit ...)
 22. Intro och outro i mallarna
 23. Publicera till TikTok

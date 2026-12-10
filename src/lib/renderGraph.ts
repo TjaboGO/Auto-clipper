@@ -89,6 +89,8 @@ export interface RenderGraphInput {
   broll?: { input: number; start: number; end: number }[];
   /** A bar that fills up over the clip, at `rect`, under the captions. */
   progress?: { color: string; rect: { y: number; h: number } };
+  /** Sound effects: each sound an audio input, played at `times` (finished clip's timeline). */
+  sfx?: { sounds: { input: number; times: number[] }[]; volume: number };
 }
 
 /** The video part of the graph up to the finished frame: crop, parts stacked together, or fit. */
@@ -207,31 +209,78 @@ export function buildRenderGraph(input: RenderGraphInput): { graph: string; maps
       : `${video}[base];${logoFilter(rect, opacity)};[base][logo]overlay=${rect.x}:${rect.y},${input.captionsFilter}[vout]`;
   }
   const maps = ['-map', '[vout]'];
-  const speech = speechAudio(input, whole);
-  graph += speech.graph;
-  if (!input.music) {
-    if (speech.label) maps.push('-map', speech.label);
+  const audio = mainAudio(input, whole);
+  graph += audio.graph;
+  const effects = input.sfx && input.sfx.sounds.some((s) => s.times.length) ? sfxChain(input.sfx) : null;
+  if (!effects) {
+    if (audio.label) maps.push('-map', audio.label);
     return { graph, maps };
   }
+  // The sound effects over everything else, or on their own (padded to the clip's length).
+  graph += effects.graph;
+  const length = num(outputLength(input));
+  if (audio.label) {
+    const main = audio.label.startsWith('[') ? audio.label : `[${audio.label}]`;
+    graph += `;${main}${effects.label}amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[final]`;
+  } else {
+    graph += `;${effects.label}apad=whole_dur=${length},atrim=end=${length}[final]`;
+  }
+  maps.push('-map', '[final]');
+  return { graph, maps };
+}
+
+/** The clip's sound and its music, mixed: the label to map (null when there's no sound at all). */
+function mainAudio(input: RenderGraphInput, whole: boolean): { graph: string; label: string | null } {
+  const speech = speechAudio(input, whole);
+  if (!input.music) return speech;
 
   // Background music (its input is already looped and cut to the clip's
   // length): faded in and out, and pushed down while someone talks.
   const { music } = input;
   const length = outputLength(input);
   const fadeOut = Math.min(1.5, length / 3);
-  graph +=
+  let graph =
+    speech.graph +
     `;[${music.input}:a]volume=${num(music.volume)},afade=t=in:st=0:d=${num(Math.min(1, length / 4))},` +
     `afade=t=out:st=${num(Math.max(0, length - fadeOut))}:d=${num(fadeOut)}[music]`;
-  if (!speech.label) {
-    maps.push('-map', '[music]');
-    return { graph, maps };
-  }
+  if (!speech.label) return { graph, label: '[music]' };
   graph +=
     `;${speech.label}asplit=2[voice][key]` +
     `;[music][key]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=350[ducked]` +
     `;[voice][ducked]amix=inputs=2:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[mixed]`;
-  maps.push('-map', '[mixed]');
-  return { graph, maps };
+  return { graph, label: '[mixed]' };
+}
+
+/**
+ * The sound effects alone, as a track as long as the clip (for the project
+ * export): the graph, ending in [final].
+ */
+export function buildSfxTrackGraph(sfx: NonNullable<RenderGraphInput['sfx']>, length: number): string {
+  const effects = sfxChain(sfx);
+  return `${effects.graph.replace(/^;/, '')};${effects.label}apad=whole_dur=${num(length)},atrim=end=${num(length)}[final]`;
+}
+
+/**
+ * The sound effects as one track: every sound split into one copy per
+ * time it plays, each delayed to its moment, all mixed. Starts with ";".
+ */
+function sfxChain(sfx: NonNullable<RenderGraphInput['sfx']>): { graph: string; label: string } {
+  let graph = '';
+  const parts: string[] = [];
+  sfx.sounds.forEach((sound, i) => {
+    if (!sound.times.length) return;
+    const copies = sound.times.map((_, j) => `[sx${i}_${j}]`);
+    graph +=
+      `;[${sound.input}:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=${num(sfx.volume)}` +
+      (copies.length > 1 ? `,asplit=${copies.length}${copies.join('')}` : copies[0]);
+    sound.times.forEach((t, j) => {
+      graph += `;[sx${i}_${j}]adelay=delays=${Math.max(0, Math.round(t * 1000))}:all=1[sd${i}_${j}]`;
+      parts.push(`[sd${i}_${j}]`);
+    });
+  });
+  if (parts.length === 1) return { graph, label: parts[0] };
+  graph += `;${parts.join('')}amix=inputs=${parts.length}:duration=longest:dropout_transition=0:normalize=0[sfx]`;
+  return { graph, label: '[sfx]' };
 }
 
 /** The logo (input 1), scaled and see-through as set, labelled [logo]. */

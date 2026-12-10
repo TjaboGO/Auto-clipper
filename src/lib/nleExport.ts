@@ -15,8 +15,8 @@ import { jobEditorDir, jobOutputDir } from './paths';
 import { brollPath, downloadVideo } from './pexels';
 import { probeDuration, probeFrameRate } from './probe';
 import { renderQueue } from './queue';
-import { clipGraphics, renderClipEdit } from './render';
-import { buildGraphicsGraph } from './renderGraph';
+import { clipGraphics, clipSfx, renderClipEdit } from './render';
+import { buildGraphicsGraph, buildSfxTrackGraph } from './renderGraph';
 import { brollShows } from './edit/broll';
 import { framePanels, OUTPUT_SIZES, resolveLayout } from './edit/layout';
 import { keptRanges, outputDuration } from './edit/timeline';
@@ -124,12 +124,13 @@ function plainEdit(edit: ClipEdit, start: number, end: number): ClipEdit {
     zoom: 'off',
     transition: 'none',
     music: null,
+    sfx: { ...edit.sfx, cuts: 'none', emojis: false, title: 'none' },
     broll: [],
     progress: { ...edit.progress, enabled: false },
   };
 }
 
-const README = (p: { graphics: boolean; broll: number; music: boolean; subtitles: boolean }) =>
+const README = (p: { graphics: boolean; broll: number; music: boolean; effects: boolean; subtitles: boolean }) =>
   [
     'Auto Clipper: klippet som projekt för Premiere Pro och DaVinci Resolve',
     '',
@@ -139,6 +140,7 @@ const README = (p: { graphics: boolean; broll: number; music: boolean; subtitles
     ...(p.graphics ? ['  grafik.mov         texter, rubrik, logga, emojis och förloppsstapel på ett genomskinligt lager (ProRes 4444)'] : []),
     ...(p.broll ? [`  broll-1.mp4 ...    B-roll, redan beskuren till klippets format (${p.broll} st)`] : []),
     ...(p.music ? ['  musik.wav          bakgrundsmusiken i vald volym (sänks inte automatiskt när någon pratar)'] : []),
+    ...(p.effects ? ['  effekter.wav       ljudeffekterna, på rätt ställen'] : []),
     ...(p.subtitles ? ['  text.srt           undertexterna, om du vill ha dem som ett textspår'] : []),
     '  fardigt-klipp.mp4  klippet som appen renderade, att jämföra med',
     '',
@@ -160,6 +162,7 @@ const README = (p: { graphics: boolean; broll: number; music: boolean; subtitles
     ...(p.graphics ? [`  V${p.broll ? 3 : 2}     grafiken`] : []),
     '  A1-A2  ljudet',
     ...(p.music ? ['  A3-A4  musiken'] : []),
+    ...(p.effects ? [`  A${p.music ? '5-A6' : '3-A4'}  ljudeffekterna`] : []),
     '',
     'Automatisk zoom följer inte med. Ändrar du klippen på tidslinjen hamnar texterna i grafik.mov inte längre rätt.',
     '',
@@ -294,6 +297,20 @@ async function buildProject(jobId: string, clipId: string): Promise<void> {
       files.push('musik.wav');
     }
 
+    // The sound effects, as their own track.
+    const effects = clipSfx(edit, kept, graphics, duration);
+    if (effects.sounds.length) {
+      step('Förbereder ljudeffekterna ...');
+      const graphPath = path.join(/* turbopackIgnore: true */ workDir, 'effekter.filtergraph');
+      const sounds = effects.sounds.map((s, i) => ({ input: i, times: s.times }));
+      fs.writeFileSync(graphPath, buildSfxTrackGraph({ sounds, volume: edit.sfx?.volume ?? 0.6 }, duration), 'utf-8');
+      await run('ffmpeg', [
+        '-y', ...effects.inputs, '-filter_complex_script', graphPath, '-map', '[final]',
+        '-ac', '2', '-ar', '48000', '-c:a', 'pcm_s16le', file('effekter.wav'),
+      ]);
+      files.push('effekter.wav');
+    }
+
     const srt = clipSubtitles(jobId, clipId, 'srt');
     if (srt) {
       fs.writeFileSync(file('text.srt'), srt, 'utf-8');
@@ -312,11 +329,12 @@ async function buildProject(jobId: string, clipId: string): Promise<void> {
       graphics: graphics.visible ? { file: 'grafik.mov', duration: await media('grafik.mov') } : null,
       broll,
       music: files.includes('musik.wav') ? { file: 'musik.wav', duration: await media('musik.wav') } : null,
+      effects: files.includes('effekter.wav') ? { file: 'effekter.wav', duration: await media('effekter.wav') } : null,
     };
     fs.writeFileSync(file('projekt.xml'), buildXmeml(project), 'utf-8');
     fs.writeFileSync(
       file('las-mig.txt'),
-      README({ graphics: graphics.visible, broll: broll.length, music: !!project.music, subtitles: !!srt }),
+      README({ graphics: graphics.visible, broll: broll.length, music: !!project.music, effects: !!project.effects, subtitles: !!srt }),
       'utf-8',
     );
     files.unshift('projekt.xml', 'las-mig.txt');

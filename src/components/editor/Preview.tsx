@@ -8,6 +8,8 @@ import type { ClipEdit, LogoImage, TimeRange } from '@/lib/edit/types';
 import { drawCaptions, drawCropView, drawEmoji, drawFrame, drawLogo, drawTitle, type FrameSpec } from './draw';
 import { emojiFile, emojiPop, type EmojiShow } from '@/lib/edit/emoji';
 import { FLASH, zoomAmount, type ZoomPlan } from '@/lib/edit/zoom';
+import type { SfxEvent } from '@/lib/edit/sfx';
+import { playSfx, preloadSfx } from './sfxPlayer';
 import { coverRect, type BrollShow } from '@/lib/edit/broll';
 import { formatTime } from './format';
 import type { PreviewInfo } from './types';
@@ -47,6 +49,8 @@ interface PreviewProps {
   zoom: ZoomPlan | null;
   /** White flashes at the cuts (finished clip's timeline). */
   flash: TimeRange[];
+  /** Sound effects: when each starts (finished clip's timeline), and how loud. */
+  sfx: { events: SfxEvent[]; volume: number };
   /** Background music to play along (looped), or null. */
   music: { url: string; volume: number; duration: number } | null;
   /** Stock video over parts of the clip (clip timeline). */
@@ -96,6 +100,12 @@ export function Preview(props: PreviewProps) {
   const logoImage = useRef<HTMLImageElement | null>(null);
   const [logoLoads, setLogoLoads] = useState(0);
   const musicRef = useRef<HTMLAudioElement>(null);
+  // The playback's last time, to play sound effects as it passes them.
+  const lastSfxTime = useRef<number | null>(null);
+  const sfxSounds = [...new Set(props.sfx.events.map((e) => e.sound))].join(',');
+  useEffect(() => {
+    if (sfxSounds) preloadSfx(sfxSounds.split(',') as SfxEvent['sound'][]);
+  }, [sfxSounds]);
   const brollVideos = useRef(new Map<string, HTMLVideoElement>());
   const emojiImages = useRef(new Map<string, HTMLImageElement>());
   const [assetLoads, setAssetLoads] = useState(0);
@@ -116,6 +126,12 @@ export function Preview(props: PreviewProps) {
     const k = canvas.width / p.spec.out.w;
     const o = toOutputTime(p.kept, t);
     syncMusic(musicRef.current, p.music, video.paused || o === null ? null : o);
+    // Sound effects whose moment the playback just passed (not when jumping around).
+    const last = lastSfxTime.current;
+    if (!video.paused && o !== null && last !== null && o > last && o - last < 0.35) {
+      for (const e of p.sfx.events) if (e.at > last && e.at <= o) void playSfx(e.sound, p.sfx.volume, o - e.at);
+    }
+    lastSfxTime.current = video.paused ? null : o;
     drawFrame(ctx, video, p.spec, t, o !== null && p.zoom ? 1 + (p.zoom.factor - 1) * zoomAmount(p.zoom, o) : 1);
     if (o !== null && p.flash.some((f) => o >= f.start && o <= f.end)) {
       ctx.fillStyle = `rgba(255,255,255,${FLASH.alpha})`;

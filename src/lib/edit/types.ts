@@ -4,6 +4,7 @@
 
 import type { CustomFont } from './fonts';
 import type { CutTransition, ZoomLevel, ZoomStyle } from './zoom';
+import type { SfxSettings } from './sfx';
 
 export type AspectRatio = '9:16' | '1:1' | '4:5' | '16:9';
 
@@ -152,6 +153,8 @@ export interface ClipEdit {
   zoomStyle: ZoomStyle;
   /** What happens at the cuts. */
   transition: CutTransition;
+  /** Sound effects at the cuts, the emojis and the title. */
+  sfx: SfxSettings;
 }
 
 /** Translated captions: each transcript sentence (by its index) in another language. */
@@ -174,6 +177,7 @@ export interface BrandStyle {
   /** The pace: cut filler sounds and pauses (missing: the clip keeps its own). */
   removeFillers?: boolean;
   removePauses?: boolean;
+  sfx?: SfxSettings;
   savedAt: string;
 }
 

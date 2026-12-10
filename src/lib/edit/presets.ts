@@ -3,6 +3,7 @@ import { PANEL_SIZE_RANGE } from './layout';
 import { captionLanguage } from './translation';
 import { knownEmoji } from './emoji';
 import { CUT_TRANSITIONS, ZOOM_LEVELS, ZOOM_STYLES, type ZoomLevel } from './zoom';
+import { DEFAULT_SFX, SFX_SOUNDS, type SfxSettings } from './sfx';
 import type {
   AspectRatio,
   BrandStyle,
@@ -148,6 +149,7 @@ export function defaultEdit(opts: {
     progress: { ...DEFAULT_PROGRESS },
     zoomStyle: 'smooth',
     transition: 'none',
+    sfx: { ...DEFAULT_SFX },
   };
 }
 
@@ -198,6 +200,17 @@ function sanitizeCaptions(raw: unknown, fallback: CaptionSettings): CaptionSetti
   };
 }
 
+export function sanitizeSfx(raw: unknown, fallback: SfxSettings): SfxSettings {
+  if (!isObject(raw)) return fallback;
+  const sounds = SFX_SOUNDS.map((s) => s.id);
+  return {
+    cuts: oneOf(raw.cuts, ['none', ...sounds] as const, fallback.cuts),
+    emojis: bool(raw.emojis, fallback.emojis),
+    title: oneOf(raw.title, ['none', ...sounds] as const, fallback.title),
+    volume: num(raw.volume, 0.1, 1, fallback.volume),
+  };
+}
+
 export function sanitizeProgress(raw: unknown, fallback: ProgressBarSettings): ProgressBarSettings {
   if (!isObject(raw)) return fallback;
   return {
@@ -232,6 +245,7 @@ export function upgradeEdit(edit: ClipEdit): ClipEdit {
     // Clips from before smooth zoom keep jumping, so a new render looks the same.
     zoomStyle: oneOf(edit.zoomStyle, ZOOM_STYLES.map((z) => z.id), 'cut'),
     transition: oneOf(edit.transition, CUT_TRANSITIONS.map((c) => c.id), 'none'),
+    sfx: sanitizeSfx(edit.sfx, DEFAULT_SFX),
   };
 }
 
@@ -330,6 +344,7 @@ export function withStyle(edit: ClipEdit, style: BrandStyle, hasLogo: boolean): 
     ...(style.progress ? { progress: { ...style.progress } } : {}),
     ...(typeof style.removeFillers === 'boolean' ? { removeFillers: style.removeFillers } : {}),
     ...(typeof style.removePauses === 'boolean' ? { removePauses: style.removePauses } : {}),
+    ...(style.sfx ? { sfx: { ...style.sfx } } : {}),
   };
 }
 
@@ -345,6 +360,7 @@ export function styleOf(edit: ClipEdit): Omit<BrandStyle, 'savedAt'> {
     progress: edit.progress,
     removeFillers: edit.removeFillers,
     removePauses: edit.removePauses,
+    sfx: edit.sfx,
   };
 }
 
@@ -366,6 +382,7 @@ export function sanitizeStyle(raw: unknown): BrandStyle | null {
     ...(raw.transition !== undefined ? { transition: oneOf(raw.transition, CUT_TRANSITIONS.map((c) => c.id), 'none') } : {}),
     ...(typeof raw.removeFillers === 'boolean' ? { removeFillers: raw.removeFillers } : {}),
     ...(typeof raw.removePauses === 'boolean' ? { removePauses: raw.removePauses } : {}),
+    ...(isObject(raw.sfx) ? { sfx: sanitizeSfx(raw.sfx, DEFAULT_SFX) } : {}),
     savedAt: new Date().toISOString(),
   };
 }
@@ -448,5 +465,6 @@ export function sanitizeEdit(
     progress: sanitizeProgress(raw.progress, fallback.progress ?? DEFAULT_PROGRESS),
     zoomStyle: oneOf(raw.zoomStyle, ZOOM_STYLES.map((z) => z.id), fallback.zoomStyle ?? 'cut'),
     transition: oneOf(raw.transition, CUT_TRANSITIONS.map((c) => c.id), fallback.transition ?? 'none'),
+    sfx: sanitizeSfx(raw.sfx, fallback.sfx ?? DEFAULT_SFX),
   };
 }
