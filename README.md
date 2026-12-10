@@ -400,3 +400,19 @@ ordtiming, `yt-dlp` för YouTube-nedladdning.
 9. ~~Emojis i texterna, fler textanimationer och automatisk zoom~~ (klar)
 10. ~~B-roll (till exempel från Pexels med din egen nyckel) och bakgrundsmusik~~ (klar)
 11. ~~Publicera direkt till YouTube, och export till Premiere och DaVinci Resolve~~ (klar)
+12. ~~Poängen i delar (krok, flyt, värde, trend), sortering av klippen och en kalender för det
+    som är schemalagt och publicerat~~ (klar)
+13. ~~Flera mallar med egna namn och en förloppsstapel~~ (klar)
+14. ~~Mjuk zoom, och "Zooma varannan" eller blixt vid klippen~~ (klar)
+15. ~~Kapitel för hela videon och inläggstexter per plattform~~ (klar)
+16. ~~Ta bort utfyllnadsord och pauser vid uppladdning, kopia i annat format, schemalägg alla~~ (klar)
+17. ~~Rubrikförslag med AI och omslagsbilder~~ (klar)
+18. ~~Metoder från open source-projekt: scenbyten, ordtider som följer ljudet, bättre zoom och
+    bästa bilden för omslag~~ (klar)
+19. ~~Nio färdiga stilar, och mall från en video du gillar~~ (klar)
+20. Ljudeffekter: whoosh eller pop vid klippen, pop när en emoji dyker upp, ett ljud när rubriken
+    kommer
+21. Fler övergångar (Svep, Glitch) och färgsättning (varm, kall, filmisk, svartvit ...)
+22. Intro och outro i mallarna
+23. Publicera till TikTok
+24. Engelskt gränssnitt
