@@ -1,7 +1,12 @@
 import { Suspense } from 'react';
 import { LoginForm } from './LoginForm';
 
-export const metadata = { title: 'Logga in · Auto Clipper' };
+import { getTr } from '@/lib/i18n/server';
+
+export async function generateMetadata() {
+  const tr = await getTr();
+  return { title: tr('Logga in · Auto Clipper') };
+}
 
 export default function LoginPage() {
   return (

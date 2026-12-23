@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import type { CaptionMetrics, CaptionPage, TitleMetrics } from '@/lib/edit/captionLayout';
 import { cxAt, playableTime, toOutputTime, toSourceTime } from '@/lib/edit/timeline';
@@ -89,6 +90,7 @@ function syncBroll(clip: HTMLVideoElement, at: number | null, playing: boolean):
 }
 
 export function Preview(props: PreviewProps) {
+  const tr = useTr();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -174,7 +176,7 @@ export function Preview(props: PreviewProps) {
       }
     } else {
       // Paused on something that isn't in the clip: say so.
-      const label = t < p.edit.start || t > p.edit.end ? 'Utanför klippet' : 'Bortklippt';
+      const label = t < p.edit.start || t > p.edit.end ? tr('Utanför klippet') : tr('Bortklippt');
       ctx.fillStyle = 'rgba(10,10,15,0.55)';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = '#fff';
@@ -405,34 +407,31 @@ export function Preview(props: PreviewProps) {
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          aria-label="Förhandsvisning"
+          aria-label={tr('Förhandsvisning')}
         />
         {props.preview.status !== 'ready' && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-sm text-gray-300 text-center px-6">
             {props.preview.status === 'error' ? (
               <>
-                <p>{props.preview.error ?? 'Förhandsvisningen kunde inte göras.'}</p>
+                <p>{props.preview.error ?? tr('Förhandsvisningen kunde inte göras.')}</p>
                 <button
                   type="button"
                   onClick={props.onRetry}
                   className="px-3 py-1.5 rounded-lg bg-base-800 hover:bg-base-700"
-                >
-                  Försök igen
-                </button>
+                >{tr('Försök igen')}</button>
               </>
             ) : props.preview.status === 'unavailable' ? (
-              <p>Källvideon finns inte kvar, så det går inte att förhandsvisa.</p>
+              <p>{tr('Källvideon finns inte kvar, så det går inte att förhandsvisa.')}</p>
             ) : (
               <>
                 <span className="h-6 w-6 rounded-full border-2 border-accent-400 border-t-transparent animate-spin" />
-                <p>Förbereder förhandsvisningen ...</p>
+                <p>{tr('Förbereder förhandsvisningen ...')}</p>
               </>
             )}
           </div>
         )}
         {props.cropMode && props.preview.status === 'ready' && (
-          <p className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs bg-black/70 rounded px-2 py-1 whitespace-nowrap">
-            Dra rutan dit bilden ska vara från {formatTime(Math.max(0, time - props.edit.start))}
+          <p className="absolute bottom-2 left-1/2 -translate-x-1/2 text-xs bg-black/70 rounded px-2 py-1 whitespace-nowrap">{tr('Dra rutan dit bilden ska vara från {0}', formatTime(Math.max(0, time - props.edit.start)))}
           </p>
         )}
       </div>
@@ -453,8 +452,8 @@ export function Preview(props: PreviewProps) {
           onClick={toggle}
           disabled={props.preview.status !== 'ready'}
           className="h-9 w-9 shrink-0 rounded-full bg-accent-500 hover:bg-accent-400 disabled:opacity-40 flex items-center justify-center"
-          aria-label={playing ? 'Pausa' : 'Spela'}
-          title={playing ? 'Pausa (mellanslag)' : 'Spela (mellanslag)'}
+          aria-label={playing ? tr('Pausa') : tr('Spela')}
+          title={playing ? tr('Pausa (mellanslag)') : tr('Spela (mellanslag)')}
         >
           {playing ? (
             <svg viewBox="0 0 24 24" className="h-4 w-4 fill-white" aria-hidden>
@@ -475,7 +474,7 @@ export function Preview(props: PreviewProps) {
           value={Math.min(shownTime, props.duration)}
           onChange={(e) => seek(toSourceTime(props.kept, Number(e.target.value)))}
           className="flex-1 accent-accent-500"
-          aria-label="Spola"
+          aria-label={tr('Spola')}
         />
         <span className="text-xs tabular-nums text-gray-400 shrink-0">
           {formatTime(shownTime)} / {formatTime(props.duration)}

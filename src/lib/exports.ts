@@ -1,6 +1,7 @@
 // Getting the clips out: subtitle files per clip, and one ZIP with every
 // clip, its subtitles and a text file with the titles, captions and
 // hashtags to post with.
+import { translator, type Lang, type Tr } from './i18n';
 import fs from 'fs';
 import path from 'path';
 import { readClipEdit, readEditorData, readRenderedEdit } from './editor';
@@ -37,31 +38,32 @@ function formatSeconds(seconds: number): string {
 }
 
 /** Who filmed the clip's stock video (Pexels asks for credit). */
-function brollCredits(jobId: string, clipId: string): string[] {
+function brollCredits(jobId: string, clipId: string, tr: Tr): string[] {
   const broll = readRenderedEdit(jobId, clipId)?.broll ?? [];
   const people = [...new Map(broll.map((b) => [b.video.authorUrl, b.video])).values()];
-  return people.length ? [`  B-roll från Pexels: ${people.map((v) => `${v.author} (${v.pageUrl})`).join(', ')}`] : [];
+  return people.length ? [tr('  B-roll från Pexels: {0}', people.map((v) => `${v.author} (${v.pageUrl})`).join(', '))] : [];
 }
 
 /** The text file in the ZIP: what to post with each clip. */
-export function clipsSummary(job: Job): string {
+export function clipsSummary(job: Job, lang: Lang = 'sv'): string {
+  const tr = translator(lang);
   const title = job.source.type === 'youtube' ? job.source.title || job.source.url : job.source.originalName;
-  const lines = [`Klipp från: ${title}`, ''];
+  const lines = [tr('Klipp från: {0}', title ?? ''), ''];
   (job.clips ?? []).forEach((clip, i) => {
     const translation = readRenderedEdit(job.id, clip.id)?.translation;
     const language = captionLanguage(translation?.lang);
     lines.push(
       `${clipFileBase(clip, i)}`,
-      `  Längd: ${formatSeconds(clip.durationSec)} (från ${formatSeconds(clip.start)} i videon)`,
-      `  Viralitet: ${clip.viralityScore}/100` +
+      tr('  Längd: {0} (från {1} i videon)', formatSeconds(clip.durationSec), formatSeconds(clip.start)),
+      tr('  Viralitet: {0}/100', clip.viralityScore) +
         (clip.scores
-          ? ` (krok ${clip.scores.hook}, flyt ${clip.scores.flow}, värde ${clip.scores.value}, trend ${clip.scores.trend})`
+          ? tr(' (krok {0}, flyt {1}, värde {2}, trend {3})', clip.scores.hook, clip.scores.flow, clip.scores.value, clip.scores.trend)
           : ''),
-      ...(language ? [`  Texter på: ${language.label.toLowerCase()}`] : []),
-      ...brollCredits(job.id, clip.id),
-      `  Bildtext: ${clip.caption}`,
+      ...(language ? [tr('  Texter på: {0}', tr(language.label).toLowerCase())] : []),
+      ...brollCredits(job.id, clip.id, tr),
+      tr('  Bildtext: {0}', clip.caption),
       `  Hashtags: ${clip.hashtags.map((h) => `#${h.replace(/^#/, '')}`).join(' ')}`,
-      `  Varför: ${clip.reason}`,
+      tr('  Varför: {0}', clip.reason),
       '',
     );
   });
@@ -69,7 +71,7 @@ export function clipsSummary(job: Job): string {
 }
 
 /** Everything that goes in the job's ZIP. Clips whose video is missing are left out. */
-export function jobZipEntries(job: Job, opts: { subtitles: boolean }): ZipEntry[] {
+export function jobZipEntries(job: Job, opts: { subtitles: boolean; lang?: Lang }): ZipEntry[] {
   const outDir = jobOutputDir(job.id);
   const entries: ZipEntry[] = [];
   (job.clips ?? []).forEach((clip, i) => {
@@ -82,6 +84,6 @@ export function jobZipEntries(job: Job, opts: { subtitles: boolean }): ZipEntry[
       if (srt) entries.push({ name: `${base}.srt`, data: Buffer.from(srt, 'utf8') });
     }
   });
-  entries.push({ name: 'klipp.txt', data: Buffer.from(clipsSummary(job), 'utf8') });
+  entries.push({ name: 'klipp.txt', data: Buffer.from(clipsSummary(job, opts.lang), 'utf8') });
   return entries;
 }

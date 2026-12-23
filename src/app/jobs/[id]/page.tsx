@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr, type Tr } from '@/components/i18n';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -55,27 +56,27 @@ interface JobData {
 }
 
 /** What was chosen for the job (and whether Gemini watched it), as short labels. */
-function optionLabels(options?: JobOptions, watched?: boolean): string[] {
-  if (!options) return watched ? ['Tittade på bilden'] : [];
+function optionLabels(tr: Tr, options?: JobOptions, watched?: boolean): string[] {
+  if (!options) return watched ? [tr('Tittade på bilden')] : [];
   return [
-    watched ? 'Tittade på bilden' : '',
-    options.topic ? `Om: ${options.topic}` : '',
-    options.clipLength === 'auto' ? '' : clipLength(options.clipLength).hint,
+    watched ? tr('Tittade på bilden') : '',
+    options.topic ? tr('Om: {0}', options.topic) : '',
+    options.clipLength === 'auto' ? '' : tr(clipLength(options.clipLength).hint),
     options.aspect,
     options.captionPreset === 'mine'
-      ? 'Min stil'
+      ? tr('Min stil')
       : isTemplateChoice(options.captionPreset)
-        ? 'Mall'
-        : (builtInLook(options.captionPreset)?.name ?? captionPreset(options.captionPreset).label),
-    options.keywords ? 'Nyckelord' : '',
-    options.fillers ? 'Utan utfyllnadsord' : '',
-    options.pauses ? 'Utan pauser' : '',
-    options.emojis ? 'Emojis' : '',
-    options.zoom && options.zoom !== 'off' ? 'Zoom' : '',
-    options.music ? 'Musik' : '',
+        ? tr('Mall')
+        : tr(builtInLook(options.captionPreset)?.name ?? captionPreset(options.captionPreset).label),
+    options.keywords ? tr('Nyckelord') : '',
+    options.fillers ? tr('Utan utfyllnadsord') : '',
+    options.pauses ? tr('Utan pauser') : '',
+    options.emojis ? tr('Emojis') : '',
+    options.zoom && options.zoom !== 'off' ? tr('Zoom') : '',
+    options.music ? tr('Musik') : '',
     options.broll ? 'B-roll' : '',
-    options.translate ? `Texter på ${captionLanguage(options.translate)?.label.toLowerCase() ?? options.translate}` : '',
-    options.range ? `Del ${formatClock(options.range.start)}-${formatClock(options.range.end)}` : '',
+    options.translate ? tr('Texter på {0}', tr(captionLanguage(options.translate)?.label ?? options.translate).toLowerCase()) : '',
+    options.range ? tr('Del {0}-{1}', formatClock(options.range.start), formatClock(options.range.end)) : '',
   ].filter(Boolean);
 }
 
@@ -110,6 +111,7 @@ const rendering = (job: JobData) =>
   ) ?? false;
 
 export default function JobPage() {
+  const tr = useTr();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [job, setJob] = useState<JobData | null>(null);
@@ -152,16 +154,14 @@ export default function JobPage() {
   if (notFound) {
     return (
       <main className="max-w-xl mx-auto px-4 py-24 text-center">
-        <p className="text-gray-400">Det här jobbet hittades inte.</p>
-        <Link href="/" className="text-accent-400 text-sm mt-4 inline-block">
-          &larr; Tillbaka
-        </Link>
+        <p className="text-gray-400">{tr('Det här jobbet hittades inte.')}</p>
+        <Link href="/" className="text-accent-400 text-sm mt-4 inline-block">{tr('← Tillbaka')}</Link>
       </main>
     );
   }
 
   if (!job) {
-    return <main className="max-w-xl mx-auto px-4 py-24 text-center text-gray-400">Laddar ...</main>;
+    return <main className="max-w-xl mx-auto px-4 py-24 text-center text-gray-400">{tr('Laddar ...')}</main>;
   }
 
   const isDone = job.status === 'done';
@@ -170,10 +170,10 @@ export default function JobPage() {
   const planned = job.suggestions?.length;
   // A search for more clips in a job that already finished.
   const searching = !!job.finishedAt && !isDone && !isError;
-  const labels = optionLabels(job.options, job.watched);
+  const labels = optionLabels(tr, job.options, job.watched);
 
   async function deleteJob() {
-    if (!window.confirm('Ta bort jobbet med alla klipp och källvideon? Det går inte att ångra.')) return;
+    if (!window.confirm(tr('Ta bort jobbet med alla klipp och källvideon? Det går inte att ångra.'))) return;
     setDeleting(true);
     const res = await fetch(`/api/jobs/${id}`, { method: 'DELETE' });
     if (res.ok) {
@@ -181,15 +181,13 @@ export default function JobPage() {
     } else {
       setDeleting(false);
       const body = await res.json().catch(() => ({}));
-      window.alert(body.error ?? 'Kunde inte ta bort jobbet.');
+      window.alert(body.error ?? tr('Kunde inte ta bort jobbet.'));
     }
   }
 
   return (
     <main className="max-w-5xl mx-auto px-4 py-12 md:py-16">
-      <Link href="/" className="text-sm text-gray-400 hover:text-white">
-        &larr; Ny video
-      </Link>
+      <Link href="/" className="text-sm text-gray-400 hover:text-white">{tr('← Ny video')}</Link>
 
       <p className="text-sm text-gray-400 mt-4 truncate">
         {job.source.type === 'upload' ? (
@@ -202,14 +200,14 @@ export default function JobPage() {
       </p>
       <h1 className={`text-2xl font-bold mt-1 ${labels.length ? 'mb-3' : 'mb-8'}`}>
         {isDone
-          ? `${clips.length} klipp klara`
+          ? tr('{0} klipp klara', clips.length)
           : isError
-            ? 'Något gick fel'
+            ? tr('Något gick fel')
             : searching
-              ? 'Letar efter fler klipp ...'
+              ? tr('Letar efter fler klipp ...')
               : clips.length > 0 && planned
-                ? `Skapar dina klipp ... (${clips.length} av ${planned} klara)`
-                : 'Skapar dina klipp ...'}
+                ? tr('Skapar dina klipp ... ({0} av {1} klara)', clips.length, planned)
+                : tr('Skapar dina klipp ...')}
       </h1>
       {labels.length > 0 && (
         <div className="flex flex-wrap gap-1.5 mb-8">
@@ -223,7 +221,7 @@ export default function JobPage() {
 
       {isDone && job.lastSearch && (
         <p className={`mb-6 rounded-lg px-4 py-2 text-sm ${job.lastSearch.added > 0 ? 'bg-accent-500/15 text-accent-300' : 'bg-base-800 text-gray-300'}`}>
-          {job.lastSearch.message}
+          {tr(job.lastSearch.message)}
         </p>
       )}
 
@@ -234,26 +232,22 @@ export default function JobPage() {
           <a
             href={`/api/jobs/${job.id}/zip`}
             className="rounded-lg bg-accent-500 hover:bg-accent-400 px-4 py-2 text-sm font-semibold"
-          >
-            Ladda ner alla klipp (ZIP)
-          </a>
-          <span className="text-xs text-gray-500 mr-auto">Med undertexter (.srt) och en fil med bildtexter och hashtags.</span>
+          >{tr('Ladda ner alla klipp (ZIP)')}</a>
+          <span className="text-xs text-gray-500 mr-auto">{tr('Med undertexter (.srt) och en fil med bildtexter och hashtags.')}</span>
           <ScheduleAll jobId={job.id} clips={clips} onStarted={() => setPollKey((k) => k + 1)} />
         </div>
       )}
 
       {clips.length > 1 && (
         <div className="flex justify-end mt-8 -mb-4">
-          <label className="text-xs text-gray-400 flex items-center gap-2">
-            Sortera
-            <select
+          <label className="text-xs text-gray-400 flex items-center gap-2">{tr('Sortera')}<select
               value={sort}
               onChange={(e) => setSort(e.target.value as ClipSort)}
               className="rounded-md bg-base-800 px-2 py-1 text-sm text-gray-200"
             >
               {(Object.keys(SORTS) as ClipSort[]).map((key) => (
                 <option key={key} value={key}>
-                  {SORTS[key]}
+                  {tr(SORTS[key])}
                 </option>
               ))}
             </select>
@@ -270,7 +264,7 @@ export default function JobPage() {
       )}
 
       {isDone && clips.length === 0 && (
-        <p className="text-gray-400 mt-8">Inga klipp kunde skapas från den här videon.</p>
+        <p className="text-gray-400 mt-8">{tr('Inga klipp kunde skapas från den här videon.')}</p>
       )}
 
       {isDone && job.hasTranscript && (job.sourceDurationSec ?? 0) >= 60 && (
@@ -292,9 +286,9 @@ export default function JobPage() {
         <div className="mt-10 flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500">
           <p>
             {job.sourceAvailable && clips.length > 0
-              ? `Källvideon sparas i ${job.sourceRetentionDays} dagar efter senaste ändringen, så klippen går att redigera.`
+              ? tr('Källvideon sparas i {0} dagar efter senaste ändringen, så klippen går att redigera.', job.sourceRetentionDays ?? 7)
               : clips.length > 0
-                ? 'Källvideon är borttagen, så klippen kan inte redigeras längre.'
+                ? tr('Källvideon är borttagen, så klippen kan inte redigeras längre.')
                 : ''}
           </p>
           <button
@@ -303,7 +297,7 @@ export default function JobPage() {
             disabled={deleting || rendering(job)}
             className="rounded-lg border border-red-500/30 px-3 py-1.5 text-red-300 hover:bg-red-500/10 disabled:opacity-40"
           >
-            {deleting ? 'Tar bort ...' : 'Ta bort jobbet'}
+            {deleting ? tr('Tar bort ...') : tr('Ta bort jobbet')}
           </button>
         </div>
       )}

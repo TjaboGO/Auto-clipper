@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { captionFont, cssFontFamily } from '@/lib/edit/fonts';
 import { CAPTION_PRESETS, captionPreset } from '@/lib/edit/presets';
 import type { BuiltInLook } from '@/lib/edit/looks';
@@ -18,10 +19,11 @@ export function AspectIcon({ aspect }: { aspect: AspectRatio }) {
 
 /** "Så här" in a caption style's font and colours, the word being said highlighted. */
 export function StyleSample(props: { style: Pick<CaptionSettings, 'preset' | 'font' | 'textColor' | 'highlightColor' | 'uppercase'>; fontsReady: boolean }) {
+  const tr = useTr();
   const { style } = props;
   const font = captionFont(style.font);
   const preset = captionPreset(style.preset);
-  const [first, second] = (style.uppercase ? 'SÅ HÄR' : 'Så här').split(' ');
+  const [first, second] = (style.uppercase ? tr('SÅ HÄR') : tr('Så här')).split(' ');
   return (
     <span
       className="block text-lg leading-7 truncate"
@@ -67,6 +69,7 @@ export function CaptionPresetPicker(props: {
   /** The app's own looks, after your templates. */
   looks?: { look: BuiltInLook; onSelect: () => void }[];
 }) {
+  const tr = useTr();
   const card = (selected: boolean) =>
     `rounded-lg border p-2 text-left ${selected ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600 bg-base-900'}`;
   // With looks (the upload form), the groups get a heading each.
@@ -76,30 +79,30 @@ export function CaptionPresetPicker(props: {
   const own = !!props.mine || !!props.templates?.length;
   return (
     <div className={`grid gap-2 ${props.columns ?? 'grid-cols-2'}`}>
-      {own && heading('Dina stilar')}
+      {own && heading(tr('Dina stilar'))}
       {props.mine && (
         <button type="button" onClick={props.mine.onSelect} aria-pressed={props.value === 'mine'} className={card(props.value === 'mine')}>
           <StyleSample style={props.mine.style.captions} fontsReady={props.fontsReady} />
-          <span className="block text-xs font-medium mt-1">Min stil</span>
-          <span className="block text-[11px] text-gray-400 leading-tight">Din sparade stil, med logga om du har en</span>
+          <span className="block text-xs font-medium mt-1">{tr('Min stil')}</span>
+          <span className="block text-[11px] text-gray-400 leading-tight">{tr('Din sparade stil, med logga om du har en')}</span>
         </button>
       )}
       {(props.templates ?? []).map(({ template, onSelect }) => (
         <button key={template.id} type="button" onClick={onSelect} aria-pressed={props.value === template.id} className={card(props.value === template.id)}>
           <StyleSample style={template.captions} fontsReady={props.fontsReady} />
           <span className="block text-xs font-medium mt-1 truncate">{template.name}</span>
-          <span className="block text-[11px] text-gray-400 leading-tight">Din mall</span>
+          <span className="block text-[11px] text-gray-400 leading-tight">{tr('Din mall')}</span>
         </button>
       ))}
-      {heading('Färdiga stilar')}
+      {heading(tr('Färdiga stilar'))}
       {(props.looks ?? []).map(({ look, onSelect }) => (
         <button key={look.id} type="button" onClick={onSelect} aria-pressed={props.value === look.id} className={card(props.value === look.id)}>
           <StyleSample style={look.style.captions} fontsReady={props.fontsReady} />
-          <span className="block text-xs font-medium mt-1 truncate">{look.name}</span>
-          <span className="block text-[11px] text-gray-400 leading-tight">{look.description}</span>
+          <span className="block text-xs font-medium mt-1 truncate">{tr(look.name)}</span>
+          <span className="block text-[11px] text-gray-400 leading-tight">{tr(look.description)}</span>
         </button>
       ))}
-      {heading('Bara textstil')}
+      {heading(tr('Bara textstil'))}
       {CAPTION_PRESETS.map((p) => (
         <button
           key={p.id}
@@ -109,8 +112,8 @@ export function CaptionPresetPicker(props: {
           className={card(props.value === p.id)}
         >
           <StyleSample style={{ preset: p.id, ...p.style }} fontsReady={props.fontsReady} />
-          <span className="block text-xs font-medium mt-1">{p.label}</span>
-          <span className="block text-[11px] text-gray-400 leading-tight">{p.description}</span>
+          <span className="block text-xs font-medium mt-1">{tr(p.label)}</span>
+          <span className="block text-[11px] text-gray-400 leading-tight">{tr(p.description)}</span>
         </button>
       ))}
     </div>

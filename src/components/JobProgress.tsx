@@ -1,3 +1,4 @@
+import { useLocale, useTr } from '@/components/i18n';
 const STEP_LABELS: Record<string, string> = {
   queued: 'I kö',
   downloading: 'Laddar ner',
@@ -25,6 +26,8 @@ export function JobProgress({
   isError: boolean;
   error?: string;
 }) {
+  const tr = useTr();
+  const locale = useLocale();
   const currentStep = steps[steps.length - 1]?.step ?? 'queued';
   const currentIndex = ORDER.indexOf(currentStep);
 
@@ -42,13 +45,13 @@ export function JobProgress({
                   : 'bg-base-800 text-gray-500'
             }`}
           >
-            {STEP_LABELS[step] ?? step}
+            {tr(STEP_LABELS[step] ?? step)}
           </div>
         ))}
       </div>
 
       {isError ? (
-        <p className="text-red-400 text-sm">{error || 'Något gick fel.'}</p>
+        <p className="text-red-400 text-sm">{error ? tr(error) : tr('Något gick fel.')}</p>
       ) : (
         <div className="space-y-1.5 max-h-64 overflow-y-auto text-sm text-gray-400">
           {steps
@@ -57,9 +60,9 @@ export function JobProgress({
             .map((s, i) => (
               <div key={i} className="flex gap-2">
                 <span className="text-gray-600 shrink-0 tabular-nums">
-                  {new Date(s.at).toLocaleTimeString('sv-SE')}
+                  {new Date(s.at).toLocaleTimeString(locale)}
                 </span>
-                <span>{s.message}</span>
+                <span>{tr(s.message)}</span>
               </div>
             ))}
         </div>

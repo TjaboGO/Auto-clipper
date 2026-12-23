@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 
@@ -9,6 +10,7 @@ function safeNext(next: string | null): string {
 }
 
 export function LoginForm() {
+  const tr = useTr();
   const params = useSearchParams();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,13 +28,13 @@ export function LoginForm() {
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(body.error ?? 'Kunde inte logga in.');
+        setError(body.error ?? tr('Kunde inte logga in.'));
         setBusy(false);
         return;
       }
       window.location.assign(safeNext(params.get('next')));
     } catch {
-      setError('Kunde inte nå servern.');
+      setError(tr('Kunde inte nå servern.'));
       setBusy(false);
     }
   }
@@ -43,10 +45,10 @@ export function LoginForm() {
         <h1 className="text-2xl font-bold">
           Auto <span className="text-accent-400">Clipper</span>
         </h1>
-        <p className="mt-1 text-sm text-gray-400">Skriv lösenordet för att komma in.</p>
+        <p className="mt-1 text-sm text-gray-400">{tr('Skriv lösenordet för att komma in.')}</p>
       </div>
       <label className="block space-y-1.5">
-        <span className="text-sm text-gray-300">Lösenord</span>
+        <span className="text-sm text-gray-300">{tr('Lösenord')}</span>
         <input
           type="password"
           autoFocus
@@ -58,7 +60,7 @@ export function LoginForm() {
       </label>
       {error && (
         <p role="alert" className="rounded-md bg-red-500/15 px-3 py-2 text-sm text-red-200">
-          {error}
+          {tr(error)}
         </p>
       )}
       <button
@@ -66,7 +68,7 @@ export function LoginForm() {
         disabled={busy || !password}
         className="w-full rounded-lg bg-accent-500 py-2 font-semibold hover:bg-accent-400 disabled:opacity-50"
       >
-        {busy ? 'Loggar in ...' : 'Logga in'}
+        {busy ? tr('Loggar in ...') : tr('Logga in')}
       </button>
     </form>
   );

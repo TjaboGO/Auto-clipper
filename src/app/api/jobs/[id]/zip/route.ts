@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { jobZipEntries } from '@/lib/exports';
+import { getLang } from '@/lib/i18n/server';
 import { jobStore } from '@/lib/jobStore';
 import { safeFileName, zipSize, zipStream } from '@/lib/zip';
 
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest, { params }: Params) {
   const job = jobStore.get(id);
   if (!job) return NextResponse.json({ error: 'Jobbet finns inte.' }, { status: 404 });
   if (!job.clips?.length) return NextResponse.json({ error: 'Jobbet har inga klipp än.' }, { status: 404 });
-  const entries = jobZipEntries(job, { subtitles: req.nextUrl.searchParams.get('srt') !== '0' });
+  const entries = jobZipEntries(job, { subtitles: req.nextUrl.searchParams.get('srt') !== '0', lang: await getLang() });
   let size: number;
   try {
     size = zipSize(entries);

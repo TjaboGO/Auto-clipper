@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useState } from 'react';
 import Link from 'next/link';
 import { PostTexts } from './PostTexts';
@@ -36,6 +37,7 @@ const FORMATS: { id: string; label: string }[] = [
 ];
 
 export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip; onChange?: () => void }) {
+  const tr = useTr();
   const [copied, setCopied] = useState(false);
   const [formats, setFormats] = useState(false);
   const [copyError, setCopyError] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip;
         body: JSON.stringify({ aspect }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `Fel ${res.status}`);
+      if (!res.ok) throw new Error(body.error || tr('Fel {0}', res.status));
       setFormats(false);
       onChange?.();
     } catch (err) {
@@ -67,7 +69,7 @@ export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip;
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       },
-      (err) => console.error('Kunde inte kopiera texten:', err),
+      (err) => console.error(tr('Kunde inte kopiera texten:'), err),
     );
   }
 
@@ -86,7 +88,7 @@ export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip;
         {busy && (
           <div className="absolute inset-0 bg-black/60 flex flex-col items-center justify-center gap-2 text-sm">
             <span className="h-6 w-6 rounded-full border-2 border-accent-400 border-t-transparent animate-spin" />
-            {clip.renderState?.status === 'queued' ? 'I kö för rendering ...' : 'Renderar den nya versionen ...'}
+            {clip.renderState?.status === 'queued' ? tr('I kö för rendering ...') : tr('Renderar den nya versionen ...')}
           </div>
         )}
       </div>
@@ -95,9 +97,9 @@ export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip;
           <h3 className="font-semibold text-sm leading-snug">{clip.title}</h3>
           <ScoreBadge score={clip.viralityScore} scores={clip.scores} reason={clip.reason} />
         </div>
-        {(clip.version ?? 1) > 1 && <p className="text-xs text-gray-500">Redigerad version</p>}
+        {(clip.version ?? 1) > 1 && <p className="text-xs text-gray-500">{tr('Redigerad version')}</p>}
         {clip.renderState?.status === 'error' && (
-          <p className="text-xs text-red-300">Renderingen misslyckades: {clip.renderState.error}</p>
+          <p className="text-xs text-red-300">{tr('Renderingen misslyckades: {0}', tr(clip.renderState.error ?? ''))}</p>
         )}
         <p className="text-xs text-gray-400 line-clamp-3">{clip.caption}</p>
         {clip.hashtags.length > 0 && (
@@ -109,23 +111,19 @@ export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip;
             <Link
               href={`/jobs/${jobId}/clips/${clip.id}`}
               className="col-span-2 text-center text-xs font-medium bg-base-700 hover:bg-base-800 border border-accent-500/40 rounded-lg py-2 transition-colors"
-            >
-              Redigera
-            </Link>
+            >{tr('Redigera')}</Link>
           )}
           <a
             href={videoSrc}
             download={`${clip.title.replace(/[^a-z0-9]+/gi, '_') || 'klipp'}.mp4`}
             className="text-center text-xs font-medium bg-accent-500 hover:bg-accent-400 rounded-lg py-2 transition-colors"
-          >
-            Ladda ner
-          </a>
+          >{tr('Ladda ner')}</a>
           <button
             type="button"
             onClick={copyCaption}
             className="text-center text-xs font-medium bg-base-800 hover:bg-base-700 rounded-lg py-2 transition-colors"
           >
-            {copied ? 'Kopierat!' : 'Kopiera text'}
+            {copied ? tr('Kopierat!') : tr('Kopiera text')}
           </button>
           <div className="col-span-2">
             <PostTexts jobId={jobId} clipId={clip.id} posts={clip.posts} />
@@ -144,7 +142,7 @@ export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip;
             <div className="col-span-2">
               {formats ? (
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-gray-400 mr-auto">Kopia i format</span>
+                  <span className="text-xs text-gray-400 mr-auto">{tr('Kopia i format')}</span>
                   {FORMATS.map((f) => (
                     <button
                       key={f.id}
@@ -155,7 +153,7 @@ export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip;
                       {f.label}
                     </button>
                   ))}
-                  <button type="button" onClick={() => setFormats(false)} className="px-1 text-xs text-gray-500 hover:text-white" aria-label="Avbryt">
+                  <button type="button" onClick={() => setFormats(false)} className="px-1 text-xs text-gray-500 hover:text-white" aria-label={tr('Avbryt')}>
                     ✕
                   </button>
                 </div>
@@ -164,10 +162,8 @@ export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip;
                   type="button"
                   onClick={() => setFormats(true)}
                   className="w-full text-center text-xs font-medium bg-base-800 hover:bg-base-700 rounded-lg py-2 transition-colors"
-                  title="Ett nytt klipp med samma redigering i ett annat format, till exempel kvadratiskt för Instagram"
-                >
-                  Kopia i annat format
-                </button>
+                  title={tr('Ett nytt klipp med samma redigering i ett annat format, till exempel kvadratiskt för Instagram')}
+                >{tr('Kopia i annat format')}</button>
               )}
               {copyError && <p className="text-xs text-red-300 mt-1">{copyError}</p>}
             </div>
@@ -178,10 +174,8 @@ export function ClipCard({ jobId, clip, onChange }: { jobId: string; clip: Clip;
           <a
             href={`/api/jobs/${jobId}/clips/${clip.id}/subtitles?format=srt`}
             className="col-span-2 text-center text-xs text-gray-400 hover:text-white py-1"
-            title="Undertexter som fil, till exempel för YouTube eller ett redigeringsprogram"
-          >
-            Ladda ner undertexter (.srt)
-          </a>
+            title={tr('Undertexter som fil, till exempel för YouTube eller ett redigeringsprogram')}
+          >{tr('Ladda ner undertexter (.srt)')}</a>
         </div>
       </div>
     </div>

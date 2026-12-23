@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useTr } from '@/components/i18n';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
@@ -23,6 +24,8 @@ const STATUS_LABELS: Record<string, string> = {
 
 /** The latest jobs, so you can get back to one after closing its tab. */
 export function RecentJobs() {
+  const tr = useTr();
+  const locale = useLocale();
   const [jobs, setJobs] = useState<JobSummary[]>([]);
 
   useEffect(() => {
@@ -36,7 +39,7 @@ export function RecentJobs() {
 
   return (
     <section className="w-full max-w-xl mx-auto mt-16">
-      <h2 className="text-sm font-medium text-gray-400 mb-3">Senaste jobb</h2>
+      <h2 className="text-sm font-medium text-gray-400 mb-3">{tr('Senaste jobb')}</h2>
       <ul className="divide-y divide-base-800 bg-base-900 rounded-xl2 overflow-hidden">
         {jobs.map((job) => (
           <li key={job.id}>
@@ -49,11 +52,11 @@ export function RecentJobs() {
                   {job.source.type === 'upload' ? job.source.originalName : (job.source.title ?? job.source.url)}
                 </p>
                 <p className="text-xs text-gray-500">
-                  {new Date(job.createdAt).toLocaleString('sv-SE', {
+                  {new Date(job.createdAt).toLocaleString(locale, {
                     dateStyle: 'short',
                     timeStyle: 'short',
                   })}
-                  {job.clipsReady > 0 && ` · ${job.clipsReady} klipp`}
+                  {job.clipsReady > 0 && tr(' · {0} klipp', job.clipsReady)}
                 </p>
               </div>
               <span
@@ -65,7 +68,7 @@ export function RecentJobs() {
                       : 'bg-base-800 text-gray-300'
                 }`}
               >
-                {STATUS_LABELS[job.status] ?? job.status}
+                {tr(STATUS_LABELS[job.status] ?? job.status)}
               </span>
             </Link>
           </li>

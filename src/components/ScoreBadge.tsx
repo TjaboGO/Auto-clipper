@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useState } from 'react';
 import type { ClipScores } from '@/lib/types';
 
@@ -17,6 +18,7 @@ export function scoreColor(score: number): string {
 
 /** The clip's score; click it to see what it's made of and why the clip was picked. */
 export function ScoreBadge({ score, scores, reason }: { score: number; scores?: ClipScores; reason?: string }) {
+  const tr = useTr();
   const [open, setOpen] = useState(false);
   const details = !!scores || !!reason;
   return (
@@ -25,7 +27,7 @@ export function ScoreBadge({ score, scores, reason }: { score: number; scores?: 
         type="button"
         onClick={() => details && setOpen((o) => !o)}
         aria-expanded={open}
-        title={details ? 'Vad poängen bygger på' : 'Hur bra AI:n tror att klippet går'}
+        title={details ? tr('Vad poängen bygger på') : tr('Hur bra AI:n tror att klippet går')}
         className={`text-xs font-medium px-2 py-1 rounded-full bg-accent-500/20 text-accent-300 ${details ? 'hover:bg-accent-500/30 cursor-pointer' : 'cursor-default'}`}
       >
         {score}
@@ -34,9 +36,9 @@ export function ScoreBadge({ score, scores, reason }: { score: number; scores?: 
         <div className="absolute right-0 top-8 z-10 w-64 rounded-lg border border-base-700 bg-base-900 p-3 shadow-xl space-y-2 text-xs">
           {scores &&
             PARTS.map((p) => (
-              <div key={p.key} title={p.hint}>
+              <div key={p.key} title={tr(p.hint)}>
                 <div className="flex justify-between text-gray-300">
-                  <span>{p.label}</span>
+                  <span>{tr(p.label)}</span>
                   <span>{scores[p.key]}</span>
                 </div>
                 <div className="h-1.5 rounded bg-base-800 overflow-hidden">

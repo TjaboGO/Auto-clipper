@@ -1,11 +1,13 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useState } from 'react';
 import { POST_PLATFORMS } from '@/lib/chapters';
 import type { ClipPosts, PostPlatform } from '@/lib/types';
 
 /** "Inläggstexter": the AI writes the text to post the clip with, per platform, ready to copy. */
 export function PostTexts({ jobId, clipId, posts: saved }: { jobId: string; clipId: string; posts?: ClipPosts }) {
+  const tr = useTr();
   const [open, setOpen] = useState(false);
   const [posts, setPosts] = useState<ClipPosts | undefined>(saved);
   const [platform, setPlatform] = useState<PostPlatform>('tiktok');
@@ -19,7 +21,7 @@ export function PostTexts({ jobId, clipId, posts: saved }: { jobId: string; clip
     try {
       const res = await fetch(`/api/jobs/${jobId}/clips/${clipId}/posts`, { method: 'POST' });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `Fel ${res.status}`);
+      if (!res.ok) throw new Error(body.error || tr('Fel {0}', res.status));
       setPosts(body.posts);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -40,7 +42,7 @@ export function PostTexts({ jobId, clipId, posts: saved }: { jobId: string; clip
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       },
-      () => setError('Kunde inte kopiera texten.'),
+      () => setError(tr('Kunde inte kopiera texten.')),
     );
   }
 
@@ -50,10 +52,8 @@ export function PostTexts({ jobId, clipId, posts: saved }: { jobId: string; clip
         type="button"
         onClick={show}
         className="w-full text-center text-xs font-medium bg-base-800 hover:bg-base-700 rounded-lg py-2 transition-colors"
-        title="Färdiga texter för TikTok, Instagram, YouTube, LinkedIn och X"
-      >
-        Inläggstexter
-      </button>
+        title={tr('Färdiga texter för TikTok, Instagram, YouTube, LinkedIn och X')}
+      >{tr('Inläggstexter')}</button>
     );
   }
   const current = POST_PLATFORMS.find((p) => p.id === platform);
@@ -74,28 +74,24 @@ export function PostTexts({ jobId, clipId, posts: saved }: { jobId: string; clip
         ))}
       </div>
       {busy && !posts ? (
-        <p className="text-gray-400">AI:n skriver ...</p>
+        <p className="text-gray-400">{tr('AI:n skriver ...')}</p>
       ) : posts ? (
         <>
           <p className="whitespace-pre-wrap text-gray-200 bg-base-800/60 rounded-md p-2 max-h-48 overflow-auto">{posts[platform]}</p>
           <div className="flex items-center gap-2">
             <span className="text-gray-500 mr-auto">
-              {[...posts[platform]].length}
-              {current && current.max < 1000 ? ` / ${current.max}` : ''} tecken
-            </span>
+              {tr('{0}{1} tecken', [...posts[platform]].length, current && current.max < 1000 ? ` / ${current.max}` : '')}</span>
             <button type="button" onClick={write} disabled={busy} className="rounded-md px-2 py-1 hover:bg-base-800 disabled:opacity-50">
-              {busy ? 'Skriver ...' : 'Skriv nya'}
+              {busy ? tr('Skriver ...') : tr('Skriv nya')}
             </button>
             <button type="button" onClick={copy} className="rounded-md px-2 py-1 bg-accent-500 hover:bg-accent-400 font-semibold">
-              {copied ? 'Kopierat!' : 'Kopiera'}
+              {copied ? tr('Kopierat!') : tr('Kopiera')}
             </button>
           </div>
         </>
       ) : null}
-      {error && <p className="text-red-300">{error}</p>}
-      <button type="button" onClick={() => setOpen(false)} className="w-full text-gray-500 hover:text-white">
-        Stäng
-      </button>
+      {error && <p className="text-red-300">{tr(error)}</p>}
+      <button type="button" onClick={() => setOpen(false)} className="w-full text-gray-500 hover:text-white">{tr('Stäng')}</button>
     </div>
   );
 }

@@ -1,9 +1,11 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useRef, type ReactNode } from 'react';
 
 /** A button that opens a file picker and hands over the chosen file. */
 export function FileButton(props: { accept: string; busy: boolean; children: ReactNode; onFile: (file: File) => void }) {
+  const tr = useTr();
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -13,7 +15,7 @@ export function FileButton(props: { accept: string; busy: boolean; children: Rea
         onClick={() => input.current?.click()}
         className="rounded-md px-3 py-1.5 text-sm bg-base-800 hover:bg-base-700 disabled:opacity-50"
       >
-        {props.busy ? 'Laddar upp ...' : props.children}
+        {props.busy ? tr('Laddar upp ...') : props.children}
       </button>
       <input
         ref={input}

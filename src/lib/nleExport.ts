@@ -2,6 +2,7 @@
 // (projekt.xml) and the media it uses, so the clip can be finished in a
 // real editing program. Built in the background (it renders the video
 // again, in better quality) and kept until the clip changes.
+import { translator, type Lang, type Tr } from './i18n';
 import fs from 'fs';
 import path from 'path';
 import { config } from './config';
@@ -40,6 +41,8 @@ interface Manifest {
   /** The clip's video file when it was built: a new render makes the project old. */
   key: string;
   files: string[];
+  /** What the read-me lists. Older builds have it as a file instead. */
+  readme?: Parameters<typeof README>[1];
   builtAt: string;
 }
 
@@ -93,7 +96,7 @@ export function queueProjectBuild(jobId: string, clipId: string): ProjectState {
 }
 
 /** The ZIP's files: the project folder, plus the finished clip to compare with. */
-export function projectEntries(jobId: string, clipId: string): ZipEntry[] | null {
+export function projectEntries(jobId: string, clipId: string, lang: Lang = 'sv'): ZipEntry[] | null {
   const job = jobStore.get(jobId);
   const index = job?.clips?.findIndex((c) => c.id === clipId) ?? -1;
   const ready = readyProject(jobId, clipId);
@@ -104,6 +107,10 @@ export function projectEntries(jobId: string, clipId: string): ZipEntry[] | null
     name: `${folder}/${f}`,
     path: path.join(/* turbopackIgnore: true */ ready.dir, f),
   }));
+  if (ready.manifest.readme) {
+    const text = README(translator(lang), ready.manifest.readme);
+    entries.splice(1, 0, { name: `${folder}/las-mig.txt`, data: Buffer.from(text, 'utf8') });
+  }
   const finished = path.join(/* turbopackIgnore: true */ jobOutputDir(jobId), path.basename(clip.filename));
   if (fs.existsSync(finished)) entries.push({ name: `${folder}/fardigt-klipp.mp4`, path: finished });
   return entries;
@@ -133,42 +140,42 @@ function plainEdit(edit: ClipEdit, start: number, end: number): ClipEdit {
   };
 }
 
-const README = (p: { graphics: boolean; broll: number; music: boolean; effects: boolean; subtitles: boolean; ends: string }) =>
+const README = (tr: Tr, p: { graphics: boolean; broll: number; music: boolean; effects: boolean; subtitles: boolean; ends: string[] }) =>
   [
-    'Auto Clipper: klippet som projekt för Premiere Pro och DaVinci Resolve',
+    tr('Auto Clipper: klippet som projekt för Premiere Pro och DaVinci Resolve'),
     '',
-    'Filerna',
-    '  projekt.xml        tidslinjen (Final Cut Pro 7 XML, som båda programmen läser)',
-    `  video.mp4          videon inramad i klippets format, utan text och utan klipp, med ${PROJECT_HANDLE} s extra i början och slutet`,
-    ...(p.graphics ? ['  grafik.mov         texter, rubrik, logga, emojis och förloppsstapel på ett genomskinligt lager (ProRes 4444)'] : []),
-    ...(p.broll ? [`  broll-1.mp4 ...    B-roll, redan beskuren till klippets format (${p.broll} st)`] : []),
-    ...(p.music ? ['  musik.wav          bakgrundsmusiken i vald volym (sänks inte automatiskt när någon pratar)'] : []),
-    ...(p.effects ? ['  effekter.wav       ljudeffekterna, på rätt ställen'] : []),
-    ...(p.ends ? [`  intro.mp4/outro.mp4  ditt ${p.ends}, redan i klippets format`] : []),
-    ...(p.subtitles ? ['  text.srt           undertexterna, om du vill ha dem som ett textspår'] : []),
-    '  fardigt-klipp.mp4  klippet som appen renderade, att jämföra med',
+    tr('Filerna'),
+    tr('  projekt.xml        tidslinjen (Final Cut Pro 7 XML, som båda programmen läser)'),
+    tr('  video.mp4          videon inramad i klippets format, utan text och utan klipp, med {0} s extra i början och slutet', PROJECT_HANDLE),
+    ...(p.graphics ? [tr('  grafik.mov         texter, rubrik, logga, emojis och förloppsstapel på ett genomskinligt lager (ProRes 4444)')] : []),
+    ...(p.broll ? [tr('  broll-1.mp4 ...    B-roll, redan beskuren till klippets format ({0} st)', p.broll)] : []),
+    ...(p.music ? [tr('  musik.wav          bakgrundsmusiken i vald volym (sänks inte automatiskt när någon pratar)')] : []),
+    ...(p.effects ? [tr('  effekter.wav       ljudeffekterna, på rätt ställen')] : []),
+    ...(p.ends.length ? [tr('  intro.mp4/outro.mp4  ditt {0}, redan i klippets format', p.ends.join(tr(' och ')))] : []),
+    ...(p.subtitles ? [tr('  text.srt           undertexterna, om du vill ha dem som ett textspår')] : []),
+    tr('  fardigt-klipp.mp4  klippet som appen renderade, att jämföra med'),
     '',
-    'Premiere Pro',
-    '  1. Packa upp ZIP-filen.',
-    '  2. Arkiv > Importera (File > Import) och välj projekt.xml.',
-    '  3. Frågar Premiere efter filerna: klicka Leta upp (Locate) och välj video.mp4 i mappen. Resten hittas då.',
-    ...(p.subtitles ? ['  4. Undertexter som textspår: importera text.srt och dra in den på tidslinjen.'] : []),
+    tr('Premiere Pro'),
+    tr('  1. Packa upp ZIP-filen.'),
+    tr('  2. Arkiv > Importera (File > Import) och välj projekt.xml.'),
+    tr('  3. Frågar Premiere efter filerna: klicka Leta upp (Locate) och välj video.mp4 i mappen. Resten hittas då.'),
+    ...(p.subtitles ? [tr('  4. Undertexter som textspår: importera text.srt och dra in den på tidslinjen.')] : []),
     '',
-    'DaVinci Resolve',
-    '  1. Packa upp ZIP-filen.',
-    '  2. File > Import > Timeline och välj projekt.xml. Låt "Automatically import source clips into media pool" vara på.',
-    '  3. Saknas filer: markera klippen i Media Pool, högerklicka, välj Relink och peka på mappen.',
-    ...(p.subtitles ? ['  4. Undertexter: File > Import > Subtitle och välj text.srt.'] : []),
+    tr('DaVinci Resolve'),
+    tr('  1. Packa upp ZIP-filen.'),
+    tr('  2. File > Import > Timeline och välj projekt.xml. Låt "Automatically import source clips into media pool" vara på.'),
+    tr('  3. Saknas filer: markera klippen i Media Pool, högerklicka, välj Relink och peka på mappen.'),
+    ...(p.subtitles ? [tr('  4. Undertexter: File > Import > Subtitle och välj text.srt.')] : []),
     '',
-    'Tidslinjen',
-    '  V1     videon, med borttagna ord och pauser bortklippta (dra i kanterna för att få tillbaka dem)',
+    tr('Tidslinjen'),
+    tr('  V1     videon, med borttagna ord och pauser bortklippta (dra i kanterna för att få tillbaka dem)'),
     ...(p.broll ? ['  V2     B-roll'] : []),
-    ...(p.graphics ? [`  V${p.broll ? 3 : 2}     grafiken`] : []),
-    '  A1-A2  ljudet',
-    ...(p.music ? ['  A3-A4  musiken'] : []),
-    ...(p.effects ? [`  A${p.music ? '5-A6' : '3-A4'}  ljudeffekterna`] : []),
+    ...(p.graphics ? [tr('  V{0}     grafiken', p.broll ? 3 : 2)] : []),
+    tr('  A1-A2  ljudet'),
+    ...(p.music ? [tr('  A3-A4  musiken')] : []),
+    ...(p.effects ? [tr('  A{0}  ljudeffekterna', p.music ? '5-A6' : '3-A4')] : []),
     '',
-    'Automatisk zoom följer inte med. Ändrar du klippen på tidslinjen hamnar texterna i grafik.mov inte längre rätt.',
+    tr('Automatisk zoom följer inte med. Ändrar du klippen på tidslinjen hamnar texterna i grafik.mov inte längre rätt.'),
     '',
   ].join('\n');
 
@@ -353,20 +360,9 @@ async function buildProject(jobId: string, clipId: string): Promise<void> {
       outro: ends.includes('outro') ? { file: 'outro.mp4', duration: await media('outro.mp4') } : null,
     };
     fs.writeFileSync(file('projekt.xml'), buildXmeml(project), 'utf-8');
-    fs.writeFileSync(
-      file('las-mig.txt'),
-      README({
-        graphics: graphics.visible,
-        broll: broll.length,
-        music: !!project.music,
-        effects: !!project.effects,
-        subtitles: !!srt,
-        ends: ends.join(' och '),
-      }),
-      'utf-8',
-    );
-    files.unshift('projekt.xml', 'las-mig.txt');
-    const manifest: Manifest = { key: clip.filename, files, builtAt: new Date().toISOString() };
+    files.unshift('projekt.xml');
+    const readme = { graphics: graphics.visible, broll: broll.length, music: !!project.music, effects: !!project.effects, subtitles: !!srt, ends };
+    const manifest: Manifest = { key: clip.filename, files, readme, builtAt: new Date().toISOString() };
     fs.writeFileSync(file('project.json'), JSON.stringify(manifest, null, 2), 'utf-8');
 
     fs.rmSync(dir, { recursive: true, force: true });

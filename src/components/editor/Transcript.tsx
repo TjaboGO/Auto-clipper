@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useEffect, useRef } from 'react';
 import type { ClipEdit, EditorWord } from '@/lib/edit/types';
 
@@ -29,6 +30,7 @@ interface TranscriptProps {
  * outside the clip are shown dimmed, so the clip can be stretched to them.
  */
 export function Transcript(props: TranscriptProps) {
+  const tr = useTr();
   const { words, edit, removed, current, selection } = props;
   const scrollRef = useRef<HTMLDivElement>(null);
   const dragging = useRef<{ anchor: number; moved: boolean } | null>(null);
@@ -65,9 +67,7 @@ export function Transcript(props: TranscriptProps) {
 
   if (words.length === 0) {
     return (
-      <p className="text-sm text-gray-400">
-        Ingen pratar i det här klippet. Ändra start och slut på tidslinjen, och använd rubriken som text.
-      </p>
+      <p className="text-sm text-gray-400">{tr('Ingen pratar i det här klippet. Ändra start och slut på tidslinjen, och använd rubriken som text.')}</p>
     );
   }
 
@@ -97,7 +97,7 @@ export function Transcript(props: TranscriptProps) {
                   key={w.id}
                   autoFocus
                   defaultValue={text}
-                  aria-label="Rätta ordet"
+                  aria-label={tr('Rätta ordet')}
                   className="mx-0.5 w-32 rounded bg-base-800 px-1 text-white outline outline-2 outline-accent-500"
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') props.onEditText(i, e.currentTarget.value);
@@ -139,7 +139,7 @@ export function Transcript(props: TranscriptProps) {
                 >
                   {text}
                 </span>
-                {override?.emoji && inClip && !isRemoved && <span className="text-sm" title="Emoji ovanför texten">{override.emoji}</span>}{' '}
+                {override?.emoji && inClip && !isRemoved && <span className="text-sm" title={tr('Emoji ovanför texten')}>{override.emoji}</span>}{' '}
               </span>
             );
           })}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { clipFileBase } from '@/lib/exports';
+import { getLang } from '@/lib/i18n/server';
 import { jobStore } from '@/lib/jobStore';
 import { projectEntries, projectState, queueProjectBuild } from '@/lib/nleExport';
 import { isSafeSegment } from '@/lib/paths';
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest, { params }: Params) {
   if (!found) return NextResponse.json({ error: 'Klippet finns inte.' }, { status: 404 });
   const state = projectState(id, clipId);
   if (req.nextUrl.searchParams.has('status')) return NextResponse.json(state);
-  const entries = state.status === 'ready' ? projectEntries(id, clipId) : null;
+  const entries = state.status === 'ready' ? projectEntries(id, clipId, await getLang()) : null;
   if (!entries) return NextResponse.json({ error: 'Projektet är inte byggt än.', ...state }, { status: 409 });
   let size: number;
   try {

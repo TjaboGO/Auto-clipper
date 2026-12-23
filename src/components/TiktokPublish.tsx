@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -32,19 +33,18 @@ interface Form {
 
 /** The clip's latest post, in a line. */
 export function TiktokStatus({ upload }: { upload: TiktokUpload }) {
-  if (upload.status === 'queued') return <p className="text-xs text-gray-400">TikTok: i kö för uppladdning ...</p>;
+  const tr = useTr();
+  if (upload.status === 'queued') return <p className="text-xs text-gray-400">{tr('TikTok: i kö för uppladdning ...')}</p>;
   if (upload.status === 'uploading') {
     const percent = Math.round((upload.progress ?? 0) * 100);
-    return <p className="text-xs text-gray-400">Laddar upp till TikTok ... {percent} %</p>;
+    return <p className="text-xs text-gray-400">{tr('Laddar upp till TikTok ... {0} %', percent)}</p>;
   }
   if (upload.status === 'processing') {
-    return <p className="text-xs text-accent-300">TikTok bearbetar videon. Den syns på kontot om några minuter.</p>;
+    return <p className="text-xs text-accent-300">{tr('TikTok bearbetar videon. Den syns på kontot om några minuter.')}</p>;
   }
-  if (upload.status === 'error') return <p className="text-xs text-red-300">TikTok: {upload.error}</p>;
+  if (upload.status === 'error') return <p className="text-xs text-red-300">{tr('TikTok: {0}', tr(upload.error ?? ''))}</p>;
   return (
-    <p className="text-xs text-accent-300">
-      Uppladdad till TikTok ({TIKTOK_PRIVACY_LABELS[upload.privacy].toLowerCase()}). Det kan ta några minuter innan den syns.
-    </p>
+    <p className="text-xs text-accent-300">{tr('Uppladdad till TikTok ({0}). Det kan ta några minuter innan den syns.', tr(TIKTOK_PRIVACY_LABELS[upload.privacy]).toLowerCase())}</p>
   );
 }
 
@@ -69,6 +69,7 @@ export function TiktokPublish({
   upload?: TiktokUpload;
   onStarted?: () => void;
 }) {
+  const tr = useTr();
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState<FormInfo | null>(null);
   const [form, setForm] = useState<Form | null>(null);
@@ -84,7 +85,7 @@ export function TiktokPublish({
     try {
       const res = await fetch(url, { cache: 'no-store' });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `Fel ${res.status}`);
+      if (!res.ok) throw new Error(body.error || tr('Fel {0}', res.status));
       setInfo(body);
       setForm({
         title: body.title,
@@ -109,7 +110,7 @@ export function TiktokPublish({
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `Fel ${res.status}`);
+      if (!res.ok) throw new Error(body.error || tr('Fel {0}', res.status));
       setOpen(false);
       onStarted?.();
     } catch (err) {
@@ -135,26 +136,23 @@ export function TiktokPublish({
           disabled={uploading}
           className="w-full text-center text-xs font-medium bg-base-800 hover:bg-base-700 disabled:opacity-60 rounded-lg py-2 transition-colors"
         >
-          {upload?.status === 'done' || upload?.status === 'processing' ? 'Publicera igen på TikTok' : 'Publicera på TikTok'}
+          {upload?.status === 'done' || upload?.status === 'processing' ? tr('Publicera igen på TikTok') : tr('Publicera på TikTok')}
         </button>
       ) : (
         <div className="rounded-lg border border-base-700 p-3 space-y-2 text-xs">
           {!info ? (
-            <p className="text-gray-400">{error ? '' : 'Hämtar kontot ...'}</p>
+            <p className="text-gray-400">{error ? '' : tr('Hämtar kontot ...')}</p>
           ) : !creator || !form ? (
-            <p className="text-gray-300">
-              Inget TikTok-konto är kopplat.{' '}
-              <Link href="/settings#tiktok" className="text-accent-300 underline">
-                Koppla ett under Inställningar
-              </Link>
+            <p className="text-gray-300">{tr('Inget TikTok-konto är kopplat.')}{' '}
+              <Link href="/settings#tiktok" className="text-accent-300 underline">{tr('Koppla ett under Inställningar')}</Link>
               .
             </p>
           ) : (
             <>
-              <p className="text-gray-400">Till {creator.nickname}</p>
-              {tooLong && <p className="text-red-300">Klippet är för långt för kontot (max {creator.maxSeconds} s).</p>}
+              <p className="text-gray-400">{tr('Till {0}', creator.nickname)}</p>
+              {tooLong && <p className="text-red-300">{tr('Klippet är för långt för kontot (max {0} s).', creator.maxSeconds)}</p>}
               <label className="block space-y-1">
-                <span className="text-gray-400">Text</span>
+                <span className="text-gray-400">{tr('Text')}</span>
                 <textarea
                   value={form.title}
                   maxLength={TIKTOK_TITLE_MAX}
@@ -164,70 +162,61 @@ export function TiktokPublish({
                 />
               </label>
               <label className="block space-y-1">
-                <span className="text-gray-400">Vem kan se den</span>
+                <span className="text-gray-400">{tr('Vem kan se den')}</span>
                 <select
                   value={form.privacy}
                   onChange={(e) => set({ privacy: e.target.value as TiktokPrivacy })}
                   className="w-full rounded-md bg-base-800 px-2 py-1.5"
                 >
-                  <option value="" disabled>
-                    Välj ...
-                  </option>
+                  <option value="" disabled>{tr('Välj ...')}</option>
                   {creator.privacyOptions.map((p) => (
                     <option key={p} value={p} disabled={p === 'SELF_ONLY' && form.brandedContent}>
-                      {TIKTOK_PRIVACY_LABELS[p]}
+                      {tr(TIKTOK_PRIVACY_LABELS[p])}
                     </option>
                   ))}
                 </select>
               </label>
               <div className="space-y-1">
-                <p className="text-gray-400">Tillåt</p>
-                <Check label="Kommentarer" checked={form.allowComment} disabled={creator.commentDisabled} onChange={(v) => set({ allowComment: v })} />
-                <Check label="Duett" checked={form.allowDuet} disabled={creator.duetDisabled} onChange={(v) => set({ allowDuet: v })} />
-                <Check label="Stitch" checked={form.allowStitch} disabled={creator.stitchDisabled} onChange={(v) => set({ allowStitch: v })} />
+                <p className="text-gray-400">{tr('Tillåt')}</p>
+                <Check label={tr('Kommentarer')} checked={form.allowComment} disabled={creator.commentDisabled} onChange={(v) => set({ allowComment: v })} />
+                <Check label={tr('Duett')} checked={form.allowDuet} disabled={creator.duetDisabled} onChange={(v) => set({ allowDuet: v })} />
+                <Check label={tr('Stitch')} checked={form.allowStitch} disabled={creator.stitchDisabled} onChange={(v) => set({ allowStitch: v })} />
               </div>
               <Check
-                label="Videon gör reklam för något"
+                label={tr('Videon gör reklam för något')}
                 checked={form.disclose}
                 onChange={(v) => set({ disclose: v, yourBrand: false, brandedContent: false })}
               />
               {form.disclose && (
                 <div className="pl-5 space-y-1">
-                  <Check label="Mitt eget varumärke (märks som reklaminnehåll)" checked={form.yourBrand} onChange={(v) => set({ yourBrand: v })} />
+                  <Check label={tr('Mitt eget varumärke (märks som reklaminnehåll)')} checked={form.yourBrand} onChange={(v) => set({ yourBrand: v })} />
                   <Check
-                    label="Betalt samarbete (märks som betalt partnerskap)"
+                    label={tr('Betalt samarbete (märks som betalt partnerskap)')}
                     checked={form.brandedContent}
                     onChange={(v) => set({ brandedContent: v, ...(v && form.privacy === 'SELF_ONLY' ? { privacy: '' } : {}) })}
                   />
-                  {form.brandedContent && <p className="text-gray-500">Ett betalt samarbete kan inte vara privat.</p>}
-                  {missingKind && <p className="text-amber-300">Välj minst en sort.</p>}
+                  {form.brandedContent && <p className="text-gray-500">{tr('Ett betalt samarbete kan inte vara privat.')}</p>}
+                  {missingKind && <p className="text-amber-300">{tr('Välj minst en sort.')}</p>}
                 </div>
               )}
               <label className="flex items-start gap-2">
                 <input type="checkbox" checked={form.agreed} onChange={(e) => set({ agreed: e.target.checked })} className="mt-0.5" />
-                <span className="text-gray-300">
-                  By posting, you agree to TikTok&apos;s{' '}
+                <span className="text-gray-300">{tr("By posting, you agree to TikTok's")}{' '}
                   {form.brandedContent && (
                     <>
-                      <a href={BRANDED_POLICY_URL} target="_blank" rel="noreferrer" className="underline">
-                        Branded Content Policy
-                      </a>{' '}
+                      <a href={BRANDED_POLICY_URL} target="_blank" rel="noreferrer" className="underline">{tr('Branded Content Policy')}</a>{' '}
                       and{' '}
                     </>
                   )}
-                  <a href={MUSIC_TERMS_URL} target="_blank" rel="noreferrer" className="underline">
-                    Music Usage Confirmation
-                  </a>
+                  <a href={MUSIC_TERMS_URL} target="_blank" rel="noreferrer" className="underline">{tr('Music Usage Confirmation')}</a>
                   .
                 </span>
               </label>
             </>
           )}
-          {error && <p className="text-red-300">{error}</p>}
+          {error && <p className="text-red-300">{tr(error)}</p>}
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 hover:bg-base-800">
-              Avbryt
-            </button>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 hover:bg-base-800">{tr('Avbryt')}</button>
             {creator && form && (
               <button
                 type="button"
@@ -235,7 +224,7 @@ export function TiktokPublish({
                 disabled={busy || !ready}
                 className="rounded-md bg-accent-500 hover:bg-accent-400 disabled:opacity-50 px-3 py-1.5 font-semibold"
               >
-                {busy ? 'Startar ...' : 'Publicera'}
+                {busy ? tr('Startar ...') : tr('Publicera')}
               </button>
             )}
           </div>

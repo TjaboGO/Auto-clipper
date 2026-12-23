@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { captionMetrics, captionPages, titleMetrics } from '@/lib/edit/captionLayout';
@@ -74,6 +75,7 @@ function ToolButton(props: { onClick: () => void; children: React.ReactNode; tit
 }
 
 export function ClipEditor({ initial }: { initial: EditorPayload }) {
+  const tr = useTr();
   const jobId = initial.job.id;
   const [data, setData] = useState(initial.data);
   const [clip, setClip] = useState<RenderedClip>(initial.clip);
@@ -271,7 +273,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setRenderError(body.error ?? 'Kunde inte starta renderingen.');
+      setRenderError(body.error ?? tr('Kunde inte starta renderingen.'));
       return;
     }
     savedRef.current = edit;
@@ -288,7 +290,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
         const latest: RenderedClip | undefined = job?.clips?.find((c: RenderedClip) => c.id === clip.id);
         if (!latest) return;
         setClip(latest);
-        if (latest.renderState?.status === 'error') setRenderError(latest.renderState.error ?? 'Renderingen misslyckades.');
+        if (latest.renderState?.status === 'error') setRenderError(latest.renderState.error ?? tr('Renderingen misslyckades.'));
         if (!latest.renderState) {
           setRendered(true);
           // Word times may have been refined and the edges nudged: pick that up.
@@ -346,7 +348,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
       body: JSON.stringify({ edit: editRef.current }),
     });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? 'Kunde inte hämta B-roll.');
+    if (!res.ok) throw new Error(body.error ?? tr('Kunde inte hämta B-roll.'));
     set({ ...editRef.current, broll: [...editRef.current.broll, ...body.items] });
     return body.items.length as number;
   }, [jobId, clip.id, set]);
@@ -360,7 +362,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
   const suggestHooks = useCallback(async () => {
     const res = await fetch(`/api/jobs/${jobId}/clips/${clip.id}/hooks`, { method: 'POST' });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? 'Kunde inte hämta rubriker.');
+    if (!res.ok) throw new Error(body.error ?? tr('Kunde inte hämta rubriker.'));
     return body.hooks as string[];
   }, [jobId, clip.id]);
   const makeCover = useCallback(
@@ -371,7 +373,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
         body: JSON.stringify({ at, title, text: editRef.current.title.text }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error ?? 'Kunde inte göra omslaget.');
+      if (!res.ok) throw new Error(body.error ?? tr('Kunde inte göra omslaget.'));
       return body.url as string;
     },
     [jobId, clip.id],
@@ -379,7 +381,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
   const suggestMoments = useCallback(async () => {
     const res = await fetch(`/api/jobs/${jobId}/clips/${clip.id}/cover`, { cache: 'no-store' });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? 'Kunde inte hitta några bilder.');
+    if (!res.ok) throw new Error(body.error ?? tr('Kunde inte hitta några bilder.'));
     return body.moments as { t: number; url: string; face: boolean }[];
   }, [jobId, clip.id]);
   const suggestEmojis = useCallback(async () => {
@@ -389,7 +391,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
       body: JSON.stringify({ edit: editRef.current }),
     });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error ?? 'Kunde inte hämta emojis.');
+    if (!res.ok) throw new Error(body.error ?? tr('Kunde inte hämta emojis.'));
     const current = editRef.current;
     const picks = body.emojis as Record<string, string>;
     let next = current;
@@ -436,7 +438,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
         body: JSON.stringify({ lang, edit: editRef.current }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error ?? 'Kunde inte översätta texten.');
+      if (!res.ok) throw new Error(body.error ?? tr('Kunde inte översätta texten.'));
       set({ ...editRef.current, translation: body.translation });
     },
     [jobId, clip.id, set],
@@ -492,22 +494,19 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
   return (
     <div className="flex flex-col lg:h-screen">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 border-b border-base-800 shrink-0">
-        <Link href={`/jobs/${jobId}`} className="text-sm text-gray-400 hover:text-white shrink-0">
-          &larr; Alla klipp
-        </Link>
+        <Link href={`/jobs/${jobId}`} className="text-sm text-gray-400 hover:text-white shrink-0">{tr('← Alla klipp')}</Link>
         <div className="min-w-0 flex-1">
           <h1 className="font-semibold truncate">{clip.title}</h1>
           <p className="text-xs text-gray-400 flex items-center gap-2">
             {prevClip ? (
-              <Link href={`/jobs/${jobId}/clips/${prevClip.id}`} className="hover:text-white" aria-label="Förra klippet">
+              <Link href={`/jobs/${jobId}/clips/${prevClip.id}`} className="hover:text-white" aria-label={tr('Förra klippet')}>
                 ‹
               </Link>
             ) : null}
-            <span>
-              Klipp {clipIndex + 1} av {initial.clips.length} · {formatTime(duration)}
+            <span>{tr('Klipp {0} av {1} · {2}', clipIndex + 1, initial.clips.length, formatTime(duration))}
             </span>
             {nextClip ? (
-              <Link href={`/jobs/${jobId}/clips/${nextClip.id}`} className="hover:text-white" aria-label="Nästa klipp">
+              <Link href={`/jobs/${jobId}/clips/${nextClip.id}`} className="hover:text-white" aria-label={tr('Nästa klipp')}>
                 ›
               </Link>
             ) : null}
@@ -519,8 +518,8 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
             onClick={undo}
             disabled={!canUndo}
             className="h-8 w-8 rounded-md bg-base-800 hover:bg-base-700 disabled:opacity-30"
-            title="Ångra (Ctrl+Z)"
-            aria-label="Ångra"
+            title={tr('Ångra (Ctrl+Z)')}
+            aria-label={tr('Ångra')}
           >
             ↶
           </button>
@@ -529,23 +528,21 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
             onClick={redo}
             disabled={!canRedo}
             className="h-8 w-8 rounded-md bg-base-800 hover:bg-base-700 disabled:opacity-30"
-            title="Gör om (Ctrl+Shift+Z)"
-            aria-label="Gör om"
+            title={tr('Gör om (Ctrl+Shift+Z)')}
+            aria-label={tr('Gör om')}
           >
             ↷
           </button>
         </div>
         <span className={`hidden sm:inline text-xs w-24 text-right ${saveState === 'error' ? 'text-red-300' : 'text-gray-500'}`}>
-          {saveState === 'saving' ? 'Sparar ...' : saveState === 'error' ? 'Kunde inte spara' : 'Sparat'}
+          {saveState === 'saving' ? tr('Sparar ...') : saveState === 'error' ? tr('Kunde inte spara') : tr('Sparat')}
         </span>
         {rendered && !rendering && (
           <a
             href={`/api/clips/${jobId}/${clip.filename}`}
             download={downloadName}
             className="text-sm text-accent-300 hover:text-accent-400"
-          >
-            Ladda ner nya versionen
-          </a>
+          >{tr('Ladda ner nya versionen')}</a>
         )}
         {!rendering && (
           <ProjectExport jobId={jobId} clipId={clip.id} version={clip.version} className="hidden lg:flex w-60" />
@@ -553,7 +550,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
         <a
           href={`/api/jobs/${jobId}/clips/${clip.id}/subtitles?format=srt`}
           className="text-sm text-gray-400 hover:text-white"
-          title="Undertexter (.srt) för den senast renderade versionen"
+          title={tr('Undertexter (.srt) för den senast renderade versionen')}
         >
           SRT
         </a>
@@ -564,62 +561,57 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
           className="rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-60 px-4 py-2 text-sm font-semibold flex items-center gap-2"
         >
           {rendering && <span className="h-3.5 w-3.5 rounded-full border-2 border-white border-t-transparent animate-spin" />}
-          {clip.renderState?.status === 'queued' ? 'I kö ...' : rendering ? 'Renderar ...' : 'Rendera klipp'}
+          {clip.renderState?.status === 'queued' ? tr('I kö ...') : rendering ? tr('Renderar ...') : tr('Rendera klipp')}
         </button>
       </header>
 
       {(renderError || rendered) && (
         <div className={`px-4 py-2 text-sm ${renderError ? 'bg-red-500/15 text-red-200' : 'bg-accent-500/15 text-accent-300'}`}>
-          {renderError ?? 'Klart! Den nya versionen finns nu på jobbsidan och kan laddas ner.'}
+          {renderError ?? tr('Klart! Den nya versionen finns nu på jobbsidan och kan laddas ner.')}
         </div>
       )}
 
       <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(260px,1fr)_minmax(300px,1.1fr)_300px] gap-4 p-4">
         <section className="flex flex-col min-h-0 max-h-[60vh] lg:max-h-none bg-base-900/60 rounded-xl p-4 order-2 lg:order-1">
           <div className="flex items-center justify-between gap-2 mb-2">
-            <h2 className="text-sm font-semibold">Transkript</h2>
+            <h2 className="text-sm font-semibold">{tr('Transkript')}</h2>
             <div className="flex gap-1.5">
               <ToolButton
                 onClick={() => set({ ...edit, removeFillers: !edit.removeFillers })}
-                title="Klipp bort eh, öh, hmm ..."
+                title={tr('Klipp bort eh, öh, hmm ...')}
                 disabled={fillerCount === 0 && !edit.removeFillers}
               >
-                {edit.removeFillers ? '✓ ' : ''}Utfyllnadsord{fillerCount > 0 ? ` (${fillerCount})` : ''}
+                {tr('{0}Utfyllnadsord{1}', edit.removeFillers ? '✓ ' : '', fillerCount > 0 ? ` (${fillerCount})` : '')}
               </ToolButton>
-              <ToolButton onClick={() => set({ ...edit, removePauses: !edit.removePauses })} title="Korta pauser längre än en halv sekund">
-                {edit.removePauses ? '✓ ' : ''}Pauser
-              </ToolButton>
+              <ToolButton onClick={() => set({ ...edit, removePauses: !edit.removePauses })} title={tr('Korta pauser längre än en halv sekund')}>
+                {tr('{0}Pauser', edit.removePauses ? '✓ ' : '')}</ToolButton>
             </div>
           </div>
           {selection ? (
             <div className="flex flex-wrap items-center gap-1.5 mb-3 rounded-lg bg-base-800/70 p-2">
               <span className="text-xs text-gray-300 mr-1">
-                {selected.length} {selected.length === 1 ? 'ord' : 'ord'}
+                {selected.length === 1 ? tr('1 ord') : tr('{0} ord', selected.length)}
               </span>
               <ToolButton onClick={toggleCut} danger={!allDeleted} title="Delete">
-                {allDeleted ? 'Återställ' : 'Klipp bort'}
+                {allDeleted ? tr('Återställ') : tr('Klipp bort')}
               </ToolButton>
-              <ToolButton onClick={toggleHidden}>{allHidden ? 'Visa i texten' : 'Dölj i texten'}</ToolButton>
-              <ToolButton onClick={toggleEmphasis}>{allEmphasis ? 'Avmarkera' : 'Markera'}</ToolButton>
-              {selected.length === 1 && <ToolButton onClick={() => setEditing(from)}>Rätta</ToolButton>}
+              <ToolButton onClick={toggleHidden}>{allHidden ? tr('Visa i texten') : tr('Dölj i texten')}</ToolButton>
+              <ToolButton onClick={toggleEmphasis}>{allEmphasis ? tr('Avmarkera') : tr('Markera')}</ToolButton>
+              {selected.length === 1 && <ToolButton onClick={() => setEditing(from)}>{tr('Rätta')}</ToolButton>}
               {selected.length === 1 && (
-                <ToolButton onClick={() => setEmojiPicker(!emojiPicker)} title="En emoji ovanför texten när ordet sägs">
+                <ToolButton onClick={() => setEmojiPicker(!emojiPicker)} title={tr('En emoji ovanför texten när ordet sägs')}>
                   {edit.words[selected[0].id]?.emoji ?? 'Emoji'}
                 </ToolButton>
               )}
-              <ToolButton onClick={startHere} title="Klippet börjar vid det första markerade ordet">
-                Börja här
-              </ToolButton>
-              <ToolButton onClick={endHere} title="Klippet slutar efter det sista markerade ordet">
-                Sluta här
-              </ToolButton>
-              <button type="button" onClick={() => setSelection(null)} className="ml-auto px-1 text-gray-400 hover:text-white" aria-label="Avmarkera">
+              <ToolButton onClick={startHere} title={tr('Klippet börjar vid det första markerade ordet')}>{tr('Börja här')}</ToolButton>
+              <ToolButton onClick={endHere} title={tr('Klippet slutar efter det sista markerade ordet')}>{tr('Sluta här')}</ToolButton>
+              <button type="button" onClick={() => setSelection(null)} className="ml-auto px-1 text-gray-400 hover:text-white" aria-label={tr('Avmarkera')}>
                 ✕
               </button>
             </div>
           ) : null}
           {selection && emojiPicker && selected.length === 1 && (
-            <div className="mb-3 rounded-lg bg-base-800/70 p-2" role="dialog" aria-label="Välj emoji">
+            <div className="mb-3 rounded-lg bg-base-800/70 p-2" role="dialog" aria-label={tr('Välj emoji')}>
               <div className="grid grid-cols-10 gap-0.5 max-h-40 overflow-y-auto">
                 {EMOJIS.map((e) => (
                   <button
@@ -633,23 +625,15 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
                 ))}
               </div>
               {edit.words[selected[0].id]?.emoji && (
-                <button type="button" onClick={() => setEmoji(undefined)} className="mt-1 text-xs text-gray-300 hover:text-white">
-                  Ingen emoji
-                </button>
+                <button type="button" onClick={() => setEmoji(undefined)} className="mt-1 text-xs text-gray-300 hover:text-white">{tr('Ingen emoji')}</button>
               )}
             </div>
           )}
           {!selection && (
-            <p className="text-xs text-gray-500 mb-3">
-              Markera ord för att klippa bort dem, dölja dem i texten eller rätta stavningen. Dubbelklicka
-              för att rätta. Grå text ligger utanför klippet.
-            </p>
+            <p className="text-xs text-gray-500 mb-3">{tr('Markera ord för att klippa bort dem, dölja dem i texten eller rätta stavningen. Dubbelklicka för att rätta. Grå text ligger utanför klippet.')}</p>
           )}
           {estimated && (
-            <p className="text-xs text-amber-300/90 mb-2">
-              Ordtiderna är uppskattade här, så klipp mitt i meningar kan bli lite ojämna i förhandsvisningen.
-              Vid rendering tas exakta tider fram om det går.
-            </p>
+            <p className="text-xs text-amber-300/90 mb-2">{tr('Ordtiderna är uppskattade här, så klipp mitt i meningar kan bli lite ojämna i förhandsvisningen. Vid rendering tas exakta tider fram om det går.')}</p>
           )}
           <Transcript
             words={words}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale, useTr } from '@/components/i18n';
 import { useState } from 'react';
 import Link from 'next/link';
 import { PRIVACY_LABELS, type YoutubeRequest } from '@/lib/youtubeMeta';
@@ -18,32 +19,32 @@ function localInput(minutes: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleString('sv-SE', { dateStyle: 'medium', timeStyle: 'short' });
+function when(iso: string, locale: string): string {
+  return new Date(iso).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 /** The clip's latest upload, in a line. */
 export function YoutubeStatus({ upload }: { upload: YoutubeUpload }) {
-  if (upload.status === 'queued') return <p className="text-xs text-gray-400">YouTube: i kö för uppladdning ...</p>;
+  const tr = useTr();
+  const locale = useLocale();
+  if (upload.status === 'queued') return <p className="text-xs text-gray-400">{tr('YouTube: i kö för uppladdning ...')}</p>;
   if (upload.status === 'uploading') {
     const percent = Math.round((upload.progress ?? 0) * 100);
     return (
       <div className="space-y-1">
-        <p className="text-xs text-gray-400">Laddar upp till YouTube ... {percent} %</p>
+        <p className="text-xs text-gray-400">{tr('Laddar upp till YouTube ... {0} %', percent)}</p>
         <div className="h-1 rounded bg-base-800 overflow-hidden">
           <div className="h-full bg-accent-500 transition-all" style={{ width: `${percent}%` }} />
         </div>
       </div>
     );
   }
-  if (upload.status === 'error') return <p className="text-xs text-red-300">YouTube: {upload.error}</p>;
+  if (upload.status === 'error') return <p className="text-xs text-red-300">{tr('YouTube: {0}', tr(upload.error ?? ''))}</p>;
   return (
     <p className="text-xs text-accent-300">
-      {upload.publishAt ? `Schemalagd på YouTube till ${when(upload.publishAt)}. ` : `Uppladdad till YouTube (${PRIVACY_LABELS[upload.privacy].toLowerCase()}). `}
+      {upload.publishAt ? tr('Schemalagd på YouTube till {0}. ', when(upload.publishAt, locale)) : tr('Uppladdad till YouTube ({0}). ', tr(PRIVACY_LABELS[upload.privacy]).toLowerCase())}
       {upload.url && (
-        <a href={upload.url} target="_blank" rel="noreferrer" className="underline hover:text-accent-400">
-          Öppna
-        </a>
+        <a href={upload.url} target="_blank" rel="noreferrer" className="underline hover:text-accent-400">{tr('Öppna')}</a>
       )}
     </p>
   );
@@ -61,6 +62,7 @@ export function YoutubePublish({
   upload?: YoutubeUpload;
   onStarted?: () => void;
 }) {
+  const tr = useTr();
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState<FormInfo | null>(null);
   const [form, setForm] = useState<YoutubeRequest | null>(null);
@@ -78,7 +80,7 @@ export function YoutubePublish({
     try {
       const res = await fetch(url, { cache: 'no-store' });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `Fel ${res.status}`);
+      if (!res.ok) throw new Error(body.error || tr('Fel {0}', res.status));
       setInfo(body);
       setForm(body.defaults);
     } catch (err) {
@@ -97,7 +99,7 @@ export function YoutubePublish({
         body: JSON.stringify({ ...form, publishAt: schedule ? new Date(at).toISOString() : null }),
       });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `Fel ${res.status}`);
+      if (!res.ok) throw new Error(body.error || tr('Fel {0}', res.status));
       setOpen(false);
       onStarted?.();
     } catch (err) {
@@ -119,26 +121,23 @@ export function YoutubePublish({
           disabled={uploading}
           className="w-full text-center text-xs font-medium bg-base-800 hover:bg-base-700 disabled:opacity-60 rounded-lg py-2 transition-colors"
         >
-          {upload?.status === 'done' ? 'Publicera igen på YouTube' : 'Publicera på YouTube'}
+          {upload?.status === 'done' ? tr('Publicera igen på YouTube') : tr('Publicera på YouTube')}
         </button>
       ) : (
         <div className="rounded-lg border border-base-700 p-3 space-y-2 text-xs">
           {!info ? (
-            <p className="text-gray-400">{error ? '' : 'Laddar ...'}</p>
+            <p className="text-gray-400">{error ? '' : tr('Laddar ...')}</p>
           ) : !info.account.connected ? (
-            <p className="text-gray-300">
-              Inget YouTube-konto är kopplat.{' '}
-              <Link href="/settings#publicera" className="text-accent-300 underline">
-                Koppla ett under Inställningar
-              </Link>
+            <p className="text-gray-300">{tr('Inget YouTube-konto är kopplat.')}{' '}
+              <Link href="/settings#publicera" className="text-accent-300 underline">{tr('Koppla ett under Inställningar')}</Link>
               .
             </p>
           ) : (
             form && (
               <>
-                <p className="text-gray-400">Till {info.account.channel?.title ?? 'din kanal'}</p>
+                <p className="text-gray-400">{tr('Till {0}', info.account.channel?.title ?? tr('din kanal'))}</p>
                 <label className="block space-y-1">
-                  <span className="text-gray-400">Titel</span>
+                  <span className="text-gray-400">{tr('Titel')}</span>
                   <input
                     value={form.title}
                     maxLength={100}
@@ -147,7 +146,7 @@ export function YoutubePublish({
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-gray-400">Beskrivning</span>
+                  <span className="text-gray-400">{tr('Beskrivning')}</span>
                   <textarea
                     value={form.description}
                     rows={4}
@@ -156,7 +155,7 @@ export function YoutubePublish({
                   />
                 </label>
                 <label className="block space-y-1">
-                  <span className="text-gray-400">Vem kan se den</span>
+                  <span className="text-gray-400">{tr('Vem kan se den')}</span>
                   <select
                     value={schedule ? 'private' : form.privacy}
                     disabled={schedule}
@@ -165,14 +164,14 @@ export function YoutubePublish({
                   >
                     {(Object.keys(PRIVACY_LABELS) as YoutubePrivacy[]).map((p) => (
                       <option key={p} value={p}>
-                        {PRIVACY_LABELS[p]}
+                        {tr(PRIVACY_LABELS[p])}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="checkbox" checked={schedule} onChange={(e) => setSchedule(e.target.checked)} />
-                  <span className="text-gray-300">Schemalägg (privat tills dess, sedan offentlig)</span>
+                  <span className="text-gray-300">{tr('Schemalägg (privat tills dess, sedan offentlig)')}</span>
                 </label>
                 {schedule && (
                   <input
@@ -186,11 +185,9 @@ export function YoutubePublish({
               </>
             )
           )}
-          {error && <p className="text-red-300">{error}</p>}
+          {error && <p className="text-red-300">{tr(error)}</p>}
           <div className="flex gap-2 justify-end">
-            <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 hover:bg-base-800">
-              Avbryt
-            </button>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 hover:bg-base-800">{tr('Avbryt')}</button>
             {info?.account.connected && (
               <button
                 type="button"
@@ -198,7 +195,7 @@ export function YoutubePublish({
                 disabled={busy || !form?.title.trim()}
                 className="rounded-md bg-accent-500 hover:bg-accent-400 disabled:opacity-50 px-3 py-1.5 font-semibold"
               >
-                {busy ? 'Startar ...' : 'Ladda upp'}
+                {busy ? tr('Startar ...') : tr('Ladda upp')}
               </button>
             )}
           </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useEffect, useRef, useState } from 'react';
 
 interface ProjectState {
@@ -18,6 +19,7 @@ function megabytes(bytes: number): string {
  * timeline and its media) on the server, then downloads it as a ZIP.
  */
 export function ProjectExport({ jobId, clipId, version, className = '' }: { jobId: string; clipId: string; version?: number; className?: string }) {
+  const tr = useTr();
   const [state, setState] = useState<ProjectState>({ status: 'none' });
   const [asked, setAsked] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -55,7 +57,7 @@ export function ProjectExport({ jobId, clipId, version, className = '' }: { jobI
     try {
       const res = await fetch(url, { method: 'POST' });
       const body = (await res.json()) as ProjectState & { error?: string };
-      if (!res.ok) throw new Error(body.error || `Fel ${res.status}`);
+      if (!res.ok) throw new Error(body.error || tr('Fel {0}', res.status));
       follow(body, true);
     } catch (err) {
       setState({ status: 'error', error: err instanceof Error ? err.message : String(err) });
@@ -66,22 +68,20 @@ export function ProjectExport({ jobId, clipId, version, className = '' }: { jobI
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
       {state.status === 'ready' ? (
-        <a href={url} className="text-center text-xs font-medium bg-base-800 hover:bg-base-700 rounded-lg py-2 transition-colors">
-          Ladda ner projektet ({megabytes(state.bytes ?? 0)})
-        </a>
+        <a href={url} className="text-center text-xs font-medium bg-base-800 hover:bg-base-700 rounded-lg py-2 transition-colors">{tr('Ladda ner projektet ({0})', megabytes(state.bytes ?? 0))}</a>
       ) : (
         <button
           type="button"
           onClick={start}
           disabled={busy}
-          title="En ZIP med tidslinjen (XML), videon, texterna som eget lager, B-roll och musik"
+          title={tr('En ZIP med tidslinjen (XML), videon, texterna som eget lager, B-roll och musik')}
           className="text-center text-xs font-medium bg-base-800 hover:bg-base-700 disabled:opacity-60 rounded-lg py-2 transition-colors"
         >
-          {busy ? (state.status === 'queued' ? 'I kö ...' : state.step || 'Bygger projektet ...') : 'Exportera till Premiere / DaVinci'}
+          {busy ? (state.status === 'queued' ? tr('I kö ...') : state.step || tr('Bygger projektet ...')) : tr('Exportera till Premiere / DaVinci')}
         </button>
       )}
-      {busy && <p className="text-[11px] text-gray-500 text-center">Det tar ungefär lika lång tid som en rendering.</p>}
-      {asked && state.status === 'error' && <p className="text-xs text-red-300">Exporten misslyckades: {state.error}</p>}
+      {busy && <p className="text-[11px] text-gray-500 text-center">{tr('Det tar ungefär lika lång tid som en rendering.')}</p>}
+      {asked && state.status === 'error' && <p className="text-xs text-red-300">{tr('Exporten misslyckades: {0}', tr(state.error ?? ''))}</p>}
     </div>
   );
 }

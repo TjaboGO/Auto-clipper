@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MIN_CLIP_SECONDS } from '@/lib/edit/presets';
 import { endAfterWord, startBeforeWord } from '@/lib/edit/timeline';
@@ -31,6 +32,7 @@ const PAD = 16;
  * red, and the playhead. Zoom in for precision.
  */
 export function Timeline(props: TimelineProps) {
+  const tr = useTr();
   const { window: win, edit } = props;
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -244,12 +246,12 @@ export function Timeline(props: TimelineProps) {
   return (
     <div className="select-none">
       <div className="flex items-center justify-between mb-1.5 text-xs text-gray-400">
-        <span>Dra i kanterna för att korta eller förlänga klippet. Klicka för att spola.</span>
+        <span>{tr('Dra i kanterna för att korta eller förlänga klippet. Klicka för att spola.')}</span>
         <span className="flex items-center gap-1">
-          <button type="button" onClick={() => zoomBy(1 / 1.6)} className="h-6 w-6 rounded bg-base-800 hover:bg-base-700" aria-label="Zooma ut">
+          <button type="button" onClick={() => zoomBy(1 / 1.6)} className="h-6 w-6 rounded bg-base-800 hover:bg-base-700" aria-label={tr('Zooma ut')}>
             −
           </button>
-          <button type="button" onClick={() => zoomBy(1.6)} className="h-6 w-6 rounded bg-base-800 hover:bg-base-700" aria-label="Zooma in">
+          <button type="button" onClick={() => zoomBy(1.6)} className="h-6 w-6 rounded bg-base-800 hover:bg-base-700" aria-label={tr('Zooma in')}>
             +
           </button>
         </span>
@@ -272,20 +274,20 @@ export function Timeline(props: TimelineProps) {
             {props.reframe.map((key) => (
               <div
                 key={key.t}
-                title={key.cx === null ? 'Följer talaren härifrån' : 'Fast beskärning härifrån'}
+                title={key.cx === null ? tr('Följer talaren härifrån') : tr('Fast beskärning härifrån')}
                 className={`absolute top-3 h-2.5 w-2.5 -ml-[5px] rotate-45 pointer-events-none ${key.cx === null ? 'bg-accent-400' : 'bg-white'}`}
                 style={{ left: x(key.t) }}
               />
             ))}
             <div
               data-handle="start"
-              title="Klippets början"
+              title={tr('Klippets början')}
               className="absolute top-4 bottom-3 w-3 rounded-l-md bg-accent-500 hover:bg-accent-400 cursor-ew-resize"
               style={{ left: x(edit.start) - 12 }}
             />
             <div
               data-handle="end"
-              title="Klippets slut"
+              title={tr('Klippets slut')}
               className="absolute top-4 bottom-3 w-3 rounded-r-md bg-accent-500 hover:bg-accent-400 cursor-ew-resize"
               style={{ left: x(edit.end) }}
             />

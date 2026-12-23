@@ -1,9 +1,11 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useEffect, useState } from 'react';
 
 /** "Logga ut", shown only when the app has a password. */
 export function LogoutButton({ className = '' }: { className?: string }) {
+  const tr = useTr();
   const [auth, setAuth] = useState(false);
   useEffect(() => {
     fetch('/api/session', { cache: 'no-store' })
@@ -17,8 +19,6 @@ export function LogoutButton({ className = '' }: { className?: string }) {
     window.location.assign('/login');
   };
   return (
-    <button type="button" onClick={logout} className={`text-sm text-gray-400 hover:text-white ${className}`}>
-      Logga ut
-    </button>
+    <button type="button" onClick={logout} className={`text-sm text-gray-400 hover:text-white ${className}`}>{tr('Logga ut')}</button>
   );
 }

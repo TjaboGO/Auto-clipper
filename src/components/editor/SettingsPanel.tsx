@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   downloadBroll,
@@ -211,6 +212,7 @@ function FontButton(props: { font: CaptionFont; active: boolean; fontsReady: boo
 }
 
 export function SettingsPanel(props: SettingsPanelProps) {
+  const tr = useTr();
   const { edit, set } = props;
   const [tab, setTab] = useState<Tab>('text');
   const captions = edit.captions;
@@ -245,20 +247,20 @@ export function SettingsPanel(props: SettingsPanelProps) {
       onBrand(next);
       setCaptions({ font: font.id });
       return font.nordic
-        ? `${font.label} är tillagt.`
-        : `${font.label} är tillagt, men saknar å, ä eller ö. De bokstäverna visas med ett annat typsnitt.`;
+        ? tr('{0} är tillagt.', font.label)
+        : tr('{0} är tillagt, men saknar å, ä eller ö. De bokstäverna visas med ett annat typsnitt.', font.label);
     });
 
   const addLogo = (file: File) =>
     run('logo', async () => {
       onBrand(await uploadLogo(file));
       setLogo({ enabled: true });
-      return 'Loggan är uppladdad. Den gäller alla klipp där du slår på den.';
+      return tr('Loggan är uppladdad. Den gäller alla klipp där du slår på den.');
     });
 
   // Saved looks: Min stil and your templates.
   const looks = [
-    ...(brand.style ? [{ id: 'mine', name: 'Min stil', style: brand.style, own: true }] : []),
+    ...(brand.style ? [{ id: 'mine', name: tr('Min stil'), style: brand.style, own: true }] : []),
     ...(brand.templates ?? []).map((t) => ({ id: t.id, name: t.name, style: t as BrandStyle, own: true })),
     ...BUILT_IN_LOOKS.map((l) => ({ id: l.id, name: l.name, style: { ...l.style, savedAt: '' } as BrandStyle, own: false })),
   ];
@@ -271,18 +273,18 @@ export function SettingsPanel(props: SettingsPanelProps) {
   const [moments, setMoments] = useState<{ t: number; url: string; face: boolean }[]>([]);
   const saveLook = (rawName: string) =>
     run('style', async () => {
-      const name = rawName.trim() || 'Min stil';
-      if (name.toLowerCase() === 'min stil') {
+      const name = rawName.trim() || tr('Min stil');
+      if (name.toLowerCase() === 'min stil' || name.toLowerCase() === tr('Min stil').toLowerCase()) {
         onBrand(await saveStyle(styleOf(edit)));
         setLookId('mine');
         setLookName(null);
-        return 'Sparad som Min stil. Välj den när du skapar klipp, så får de den här looken.';
+        return tr('Sparad som Min stil. Välj den när du skapar klipp, så får de den här looken.');
       }
       const next = await saveTemplate(name, styleOf(edit));
       onBrand(next);
       setLookId(next.templates?.find((t) => t.name.toLowerCase() === name.toLowerCase())?.id ?? 'mine');
       setLookName(null);
-      return `Sparad som mallen ${name}. Välj den när du skapar klipp, eller använd den på andra klipp här.`;
+      return tr('Sparad som mallen {0}. Välj den när du skapar klipp, eller använd den på andra klipp här.', name);
     });
 
   const [pexels, setPexels] = useState<PexelsStatus | null>(null);
@@ -298,10 +300,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
     });
   const addBroll = (video: BrollVideo) =>
     run('broll', async () => {
-      if (!props.anchor) throw new Error('Spola till ett ord i klippet där videon ska börja.');
+      if (!props.anchor) throw new Error(tr('Spola till ett ord i klippet där videon ska börja.'));
       const ready = await downloadBroll(video);
       set({ ...edit, broll: [...edit.broll, { video: ready, wordId: props.anchor.id, duration: BROLL_DURATION.default, query: brollQuery }] });
-      return `Videon visas från "${props.anchor.text}".`;
+      return tr('Videon visas från "{0}".', props.anchor.text);
     });
   const setBroll = (i: number, patch: Partial<BrollItem>, key?: string) =>
     set({ ...edit, broll: edit.broll.map((b, k) => (k === i ? { ...b, ...patch } : b)) }, key);
@@ -311,7 +313,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
       const { track, brand: next } = await uploadMusic(file);
       onBrand(next);
       set({ ...edit, music: { track: track.id, volume: edit.music?.volume ?? DEFAULT_MUSIC_VOLUME } });
-      return `${track.name} är uppladdad och ligger under klippet.`;
+      return tr('{0} är uppladdad och ligger under klippet.', track.name);
     });
   const removeEmojis = () => {
     const words: ClipEdit['words'] = {};
@@ -324,12 +326,12 @@ export function SettingsPanel(props: SettingsPanelProps) {
   const translateTo = (lang: string) => {
     if (!lang) {
       set({ ...edit, translation: null });
-      setMessage({ text: 'Texten visas på originalspråket igen.' });
+      setMessage({ text: tr('Texten visas på originalspråket igen.') });
       return;
     }
     run('translate', async () => {
       await props.onTranslate(lang);
-      return `Översatt till ${(captionLanguage(lang)?.label ?? lang).toLowerCase()}. Rätta meningarna här under om något blev fel.`;
+      return tr('Översatt till {0}. Rätta meningarna här under om något blev fel.', tr(captionLanguage(lang)?.label ?? lang).toLowerCase());
     });
   };
   const setSentence = (id: number, text: string) => {
@@ -340,35 +342,35 @@ export function SettingsPanel(props: SettingsPanelProps) {
   const applyLook = () => {
     if (!look) return;
     set(withStyle(edit, look.style, !!brand.logo));
-    setMessage({ text: `${look.name} är använd på klippet.` });
+    setMessage({ text: tr('{0} är använd på klippet.', tr(look.name)) });
   };
 
   const layouts: { id: LayoutMode; label: string; hint: string; disabled?: boolean }[] = [
-    { id: 'auto', label: 'Auto', hint: 'Väljer själv utifrån vad som syns i bilden' },
-    { id: 'fill', label: 'Följ talaren', hint: 'Beskär runt den som pratar' },
-    { id: 'fit', label: 'Hela bilden', hint: 'Hela videon, suddig bakgrund runt om' },
+    { id: 'auto', label: 'Auto', hint: tr('Väljer själv utifrån vad som syns i bilden') },
+    { id: 'fill', label: tr('Följ talaren'), hint: tr('Beskär runt den som pratar') },
+    { id: 'fit', label: tr('Hela bilden'), hint: tr('Hela videon, suddig bakgrund runt om') },
     {
       id: 'split',
-      label: 'Split screen',
-      hint: splitPossible ? 'Två personer, en upptill och en nedtill' : 'Kräver två personer i bild (och inte 16:9)',
+      label: tr('Split screen'),
+      hint: splitPossible ? tr('Två personer, en upptill och en nedtill') : tr('Kräver två personer i bild (och inte 16:9)'),
       disabled: !splitPossible,
     },
     {
       id: 'facecam',
-      label: 'Spel med facecam',
-      hint: camPossible ? 'Kameran upptill, spelet nedtill' : 'Kräver en webbkamera eller en ensam person i bild (och inte 16:9)',
+      label: tr('Spel med facecam'),
+      hint: camPossible ? tr('Kameran upptill, spelet nedtill') : tr('Kräver en webbkamera eller en ensam person i bild (och inte 16:9)'),
       disabled: !camPossible,
     },
     {
       id: 'screen',
-      label: 'Skärm med ansikte',
-      hint: camPossible ? 'Skärmen upptill, personen nedtill' : 'Kräver en webbkamera eller en ensam person i bild (och inte 16:9)',
+      label: tr('Skärm med ansikte'),
+      hint: camPossible ? tr('Skärmen upptill, personen nedtill') : tr('Kräver en webbkamera eller en ensam person i bild (och inte 16:9)'),
       disabled: !camPossible,
     },
     {
       id: 'group',
-      label: 'Grupp',
-      hint: groupSize >= 3 ? `${groupSize} personer, var och en i sin ruta` : 'Kräver 3-4 personer i bild',
+      label: tr('Grupp'),
+      hint: groupSize >= 3 ? tr('{0} personer, var och en i sin ruta', groupSize) : tr('Kräver 3-4 personer i bild'),
       disabled: groupSize < 3,
     },
   ];
@@ -381,17 +383,17 @@ export function SettingsPanel(props: SettingsPanelProps) {
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex items-center gap-1.5 mb-3">
-        <span className="text-xs font-semibold uppercase tracking-wide text-gray-400 mr-auto whitespace-nowrap">Stil</span>
+        <span className="text-xs font-semibold uppercase tracking-wide text-gray-400 mr-auto whitespace-nowrap">{tr('Stil')}</span>
         {looks.length > 0 && lookName === null && (
           <>
             <select
               value={look?.id}
               onChange={(e) => setLookId(e.target.value)}
-              aria-label="Sparad stil"
+              aria-label={tr('Sparad stil')}
               className="min-w-0 max-w-[9rem] rounded-md bg-base-800 px-2 py-1 text-xs"
             >
               {looks.some((l) => l.own) && (
-                <optgroup label="Dina">
+                <optgroup label={tr('Dina')}>
                   {looks.filter((l) => l.own).map((l) => (
                     <option key={l.id} value={l.id}>
                       {l.name}
@@ -399,10 +401,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   ))}
                 </optgroup>
               )}
-              <optgroup label="Färdiga stilar">
+              <optgroup label={tr('Färdiga stilar')}>
                 {looks.filter((l) => !l.own).map((l) => (
                   <option key={l.id} value={l.id}>
-                    {l.name}
+                    {tr(l.name)}
                   </option>
                 ))}
               </optgroup>
@@ -411,22 +413,18 @@ export function SettingsPanel(props: SettingsPanelProps) {
               type="button"
               onClick={applyLook}
               className="rounded-md px-2.5 py-1 text-xs font-medium bg-base-800 hover:bg-base-700"
-              title="Ge klippet den sparade stilen: text, rubrik, logga, zoom och förloppsstapel"
-            >
-              Använd
-            </button>
+              title={tr('Ge klippet den sparade stilen: text, rubrik, logga, zoom och förloppsstapel')}
+            >{tr('Använd')}</button>
           </>
         )}
         {lookName === null ? (
           <button
             type="button"
-            onClick={() => setLookName(look && look.own && look.id !== 'mine' ? look.name : 'Min stil')}
+            onClick={() => setLookName(look && look.own && look.id !== 'mine' ? look.name : tr('Min stil'))}
             disabled={busy === 'style'}
             className="rounded-md px-2.5 py-1 text-xs font-medium bg-base-800 hover:bg-base-700 disabled:opacity-50"
-            title="Spara klippets stil som Min stil eller som en mall med eget namn"
-          >
-            Spara ...
-          </button>
+            title={tr('Spara klippets stil som Min stil eller som en mall med eget namn')}
+          >{tr('Spara ...')}</button>
         ) : (
           <form
             className="flex items-center gap-1.5"
@@ -440,14 +438,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
               onChange={(e) => setLookName(e.target.value)}
               maxLength={40}
               autoFocus
-              aria-label="Namn på stilen"
-              placeholder="Min stil"
+              aria-label={tr('Namn på stilen')}
+              placeholder={tr('Min stil')}
               className="w-28 rounded-md bg-base-800 px-2 py-1 text-xs"
             />
             <button type="submit" disabled={busy === 'style'} className="rounded-md px-2.5 py-1 text-xs font-semibold bg-accent-500 hover:bg-accent-400 disabled:opacity-50">
-              {busy === 'style' ? 'Sparar ...' : 'Spara'}
+              {busy === 'style' ? tr('Sparar ...') : tr('Spara')}
             </button>
-            <button type="button" onClick={() => setLookName(null)} className="rounded-md px-1.5 py-1 text-xs text-gray-400 hover:text-white" aria-label="Avbryt">
+            <button type="button" onClick={() => setLookName(null)} className="rounded-md px-1.5 py-1 text-xs text-gray-400 hover:text-white" aria-label={tr('Avbryt')}>
               ✕
             </button>
           </form>
@@ -458,17 +456,17 @@ export function SettingsPanel(props: SettingsPanelProps) {
           role="status"
           className={`mb-3 rounded-md px-3 py-2 text-xs ${message.error ? 'bg-red-500/15 text-red-200' : 'bg-accent-500/15 text-accent-300'}`}
         >
-          {message.text}
+          {tr(message.text)}
         </p>
       )}
       <div className="flex gap-1 p-1 rounded-lg bg-base-900 mb-4" role="tablist">
         {(
           [
-            ['text', 'Text'],
-            ['layout', 'Bild'],
-            ['title', 'Rubrik'],
-            ['logo', 'Logga'],
-            ['sound', 'Ljud'],
+            ['text', tr('Text')],
+            ['layout', tr('Bild')],
+            ['title', tr('Rubrik')],
+            ['logo', tr('Logga')],
+            ['sound', tr('Ljud')],
             ['broll', 'B-roll'],
           ] as [Tab, string][]
         ).map(([id, label]) => (
@@ -488,9 +486,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
       <div className="flex-1 min-h-0 overflow-y-auto space-y-6 pr-1 pb-4">
         {tab === 'text' && (
           <>
-            <Toggle label="Visa undertexter" checked={captions.enabled} onChange={(v) => setCaptions({ enabled: v })} />
-            <Section title="Emojis">
-              <Toggle label="Visa emojis" checked={captions.emojis !== false} onChange={(v) => setCaptions({ emojis: v })} />
+            <Toggle label={tr('Visa undertexter')} checked={captions.enabled} onChange={(v) => setCaptions({ enabled: v })} />
+            <Section title={tr('Emojis')}>
+              <Toggle label={tr('Visa emojis')} checked={captions.emojis !== false} onChange={(v) => setCaptions({ emojis: v })} />
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -498,38 +496,36 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   onClick={() =>
                     run('emoji', async () => {
                       const count = await props.onSuggestEmojis();
-                      return `AI:n satte ${count} ${count === 1 ? 'emoji' : 'emojis'}. Byt eller ta bort en genom att markera ordet i transkriptet.`;
+                      return tr('AI:n satte {0} {1}. Byt eller ta bort en genom att markera ordet i transkriptet.', count, count === 1 ? 'emoji' : 'emojis');
                     })
                   }
                   className="rounded-md px-2.5 py-1 text-xs font-medium bg-base-800 hover:bg-base-700 disabled:opacity-50"
                 >
-                  {busy === 'emoji' ? 'Letar ...' : 'Föreslå emojis med AI'}
+                  {busy === 'emoji' ? tr('Letar ...') : tr('Föreslå emojis med AI')}
                 </button>
                 {Object.values(edit.words).some((o) => o.emoji) && (
                   <button
                     type="button"
                     onClick={removeEmojis}
                     className="rounded-md px-2.5 py-1 text-xs text-gray-300 hover:text-white"
-                  >
-                    Ta bort alla
-                  </button>
+                  >{tr('Ta bort alla')}</button>
                 )}
               </div>
-              <p className="text-xs text-gray-500">Markera ett ord i transkriptet för att välja en egen emoji.</p>
+              <p className="text-xs text-gray-500">{tr('Markera ett ord i transkriptet för att välja en egen emoji.')}</p>
             </Section>
-            <Section title="Språk">
+            <Section title={tr('Språk')}>
               <div className="flex gap-2">
                 <select
-                  aria-label="Textens språk"
+                  aria-label={tr('Textens språk')}
                   value={translation?.lang ?? ''}
                   disabled={busy === 'translate'}
                   onChange={(e) => translateTo(e.target.value)}
                   className="min-w-0 flex-1 rounded-md bg-base-800 px-2 py-1.5 text-sm disabled:opacity-50"
                 >
-                  <option value="">Originalspråket</option>
+                  <option value="">{tr('Originalspråket')}</option>
                   {CAPTION_LANGUAGES.map((l) => (
                     <option key={l.code} value={l.code}>
-                      {l.label}
+                      {tr(l.label)}
                     </option>
                   ))}
                 </select>
@@ -539,16 +535,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
                     onClick={() => translateTo(translation.lang)}
                     disabled={busy === 'translate'}
                     className="rounded-md px-2.5 py-1 text-xs font-medium bg-base-800 hover:bg-base-700 disabled:opacity-50"
-                    title="Översätt på nytt, till exempel efter att du ändrat klippets start eller slut"
-                  >
-                    Översätt igen
-                  </button>
+                    title={tr('Översätt på nytt, till exempel efter att du ändrat klippets start eller slut')}
+                  >{tr('Översätt igen')}</button>
                 )}
               </div>
-              {busy === 'translate' && <p className="text-xs text-gray-400">Översätter ...</p>}
+              {busy === 'translate' && <p className="text-xs text-gray-400">{tr('Översätter ...')}</p>}
               {translation && (
                 <details className="rounded-md bg-base-900 px-2 py-1.5">
-                  <summary className="cursor-pointer text-xs text-gray-300">Rätta översättningen</summary>
+                  <summary className="cursor-pointer text-xs text-gray-300">{tr('Rätta översättningen')}</summary>
                   <ul className="mt-2 space-y-2">
                     {props.sentences.map((s) => (
                       <li key={s.id} className="space-y-1">
@@ -556,7 +550,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                         <textarea
                           rows={2}
                           value={translation.segments[String(s.id)] ?? ''}
-                          placeholder="Inte översatt, visas på originalspråket"
+                          placeholder={tr('Inte översatt, visas på originalspråket')}
                           onChange={(e) => setSentence(s.id, e.target.value)}
                           className="w-full resize-y rounded bg-base-800 px-2 py-1 text-xs"
                         />
@@ -566,14 +560,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 </details>
               )}
             </Section>
-            <Section title="Stil">
+            <Section title={tr('Stil')}>
               <CaptionPresetPicker
                 value={captions.preset}
                 onChange={(id) => set({ ...edit, captions: presetCaptions(id, captions) })}
                 fontsReady={props.fontsReady}
               />
             </Section>
-            <Section title="Typsnitt">
+            <Section title={tr('Typsnitt')}>
               <div className="grid grid-cols-2 gap-1.5">
                 {CAPTION_FONTS.map((f) => (
                   <FontButton
@@ -587,7 +581,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
               </div>
               {brand.fonts.length > 0 && (
                 <>
-                  <p className="text-xs text-gray-400 pt-1">Dina typsnitt</p>
+                  <p className="text-xs text-gray-400 pt-1">{tr('Dina typsnitt')}</p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {brand.fonts.map((f) => (
                       <FontButton
@@ -601,12 +595,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   </div>
                 </>
               )}
-              <FileButton accept=".ttf,.otf,font/ttf,font/otf" busy={busy === 'font'} onFile={addFont}>
-                + Eget typsnitt (.ttf, .otf)
-              </FileButton>
+              <FileButton accept=".ttf,.otf,font/ttf,font/otf" busy={busy === 'font'} onFile={addFont}>{tr('+ Eget typsnitt (.ttf, .otf)')}</FileButton>
             </Section>
             <Slider
-              label="Storlek"
+              label={tr('Storlek')}
               value={captions.size}
               min={0.5}
               max={2}
@@ -616,23 +608,21 @@ export function SettingsPanel(props: SettingsPanelProps) {
             />
             <div className="space-y-1">
               <Slider
-                label="Placering"
+                label={tr('Placering')}
                 value={captions.position ?? props.captionAuto}
                 min={0.05}
                 max={0.95}
                 step={0.01}
-                format={(v) => (captions.position === null ? 'Auto' : v < 0.34 ? 'Upptill' : v > 0.66 ? 'Nertill' : 'Mitten')}
+                format={(v) => (captions.position === null ? 'Auto' : v < 0.34 ? tr('Upptill') : v > 0.66 ? tr('Nertill') : tr('Mitten'))}
                 onChange={(v, key) => setCaptions({ position: v }, key)}
               />
               {captions.position !== null && (
-                <button type="button" onClick={() => setCaptions({ position: null })} className="text-xs text-accent-300 hover:text-accent-400">
-                  Automatisk placering
-                </button>
+                <button type="button" onClick={() => setCaptions({ position: null })} className="text-xs text-accent-300 hover:text-accent-400">{tr('Automatisk placering')}</button>
               )}
             </div>
             {captions.preset !== 'word' && (
               <Slider
-                label="Ord åt gången"
+                label={tr('Ord åt gången')}
                 value={captions.maxWords}
                 min={1}
                 max={8}
@@ -641,19 +631,19 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 onChange={(v, key) => setCaptions({ maxWords: v }, key)}
               />
             )}
-            <Toggle label="Versaler" checked={captions.uppercase} onChange={(v) => setCaptions({ uppercase: v })} />
-            <Section title="Färger">
+            <Toggle label={tr('Versaler')} checked={captions.uppercase} onChange={(v) => setCaptions({ uppercase: v })} />
+            <Section title={tr('Färger')}>
               <div className="space-y-3">
-                <ColorField label="Text" value={captions.textColor} onChange={(v, key) => setCaptions({ textColor: v }, key)} />
+                <ColorField label={tr('Text')} value={captions.textColor} onChange={(v, key) => setCaptions({ textColor: v }, key)} />
                 {preset.usesHighlight && (
                   <ColorField
-                    label={captions.preset === 'box' ? 'Rutan' : captions.preset === 'neon' ? 'Glöden' : 'Ordet som sägs'}
+                    label={captions.preset === 'box' ? tr('Rutan') : captions.preset === 'neon' ? tr('Glöden') : tr('Ordet som sägs')}
                     value={captions.highlightColor}
                     onChange={(v, key) => setCaptions({ highlightColor: v }, key)}
                   />
                 )}
                 <ColorField
-                  label="Markerade ord"
+                  label={tr('Markerade ord')}
                   value={captions.emphasisColor}
                   onChange={(v, key) => setCaptions({ emphasisColor: v }, key)}
                 />
@@ -664,7 +654,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
         {tab === 'layout' && (
           <>
-            <Section title="Format">
+            <Section title={tr('Format')}>
               <div className="grid grid-cols-2 gap-1.5">
                 {(Object.keys(ASPECT_LABELS) as AspectRatio[]).map((a) => (
                   <button
@@ -674,12 +664,12 @@ export function SettingsPanel(props: SettingsPanelProps) {
                     className={`flex items-center gap-2 rounded-md border px-2 py-2 text-sm ${edit.aspect === a ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
                   >
                     <AspectIcon aspect={a} />
-                    {ASPECT_LABELS[a]}
+                    {tr(ASPECT_LABELS[a])}
                   </button>
                 ))}
               </div>
             </Section>
-            <Section title="Layout">
+            <Section title={tr('Layout')}>
               <div className="space-y-1.5">
                 {layouts.map((l) => (
                   <button
@@ -689,17 +679,17 @@ export function SettingsPanel(props: SettingsPanelProps) {
                     onClick={() => set({ ...edit, layout: l.id, panelSize: l.id === edit.layout ? edit.panelSize : null })}
                     className={`w-full rounded-md border px-3 py-2 text-left disabled:opacity-40 disabled:cursor-not-allowed ${edit.layout === l.id ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
                   >
-                    <span className="block text-sm font-medium">{l.label}</span>
-                    <span className="block text-xs text-gray-400">{l.hint}</span>
+                    <span className="block text-sm font-medium">{tr(l.label)}</span>
+                    <span className="block text-xs text-gray-400">{tr(l.hint)}</span>
                   </button>
                 ))}
               </div>
               {props.resolved.note && <p className="text-xs text-amber-300">{props.resolved.note}</p>}
             </Section>
             {props.resolved.layout === 'split' && (
-              <Toggle label="Byt plats på personerna" checked={edit.splitSwap} onChange={(v) => set({ ...edit, splitSwap: v })} />
+              <Toggle label={tr('Byt plats på personerna')} checked={edit.splitSwap} onChange={(v) => set({ ...edit, splitSwap: v })} />
             )}
-            <Section title="Automatisk zoom">
+            <Section title={tr('Automatisk zoom')}>
               <div className="grid grid-cols-4 gap-1.5">
                 {ZOOM_LEVELS.map((z) => (
                   <button
@@ -708,7 +698,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                     onClick={() => set({ ...edit, zoom: z.id })}
                     className={`rounded-md border px-2 py-1.5 text-sm ${edit.zoom === z.id ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
                   >
-                    {z.label}
+                    {tr(z.label)}
                   </button>
                 ))}
               </div>
@@ -721,40 +711,40 @@ export function SettingsPanel(props: SettingsPanelProps) {
                       onClick={() => set({ ...edit, zoomStyle: z.id })}
                       className={`rounded-md border px-2 py-1 text-xs ${edit.zoomStyle === z.id ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
                     >
-                      {z.label}
+                      {tr(z.label)}
                     </button>
                   ))}
                 </div>
               )}
               <p className="text-xs text-gray-400">
                 {props.resolved.layout !== 'single'
-                  ? 'Zoomen fungerar bara med layouten Följ talaren.'
+                  ? tr('Zoomen fungerar bara med layouten Följ talaren.')
                   : edit.zoomStyle === 'smooth'
-                    ? 'Bilden glider närmare varannan mening och på markerade ord.'
-                    : 'Bilden hoppar närmare varannan mening och på markerade ord, som när man klipper mellan två kameravinklar.'}
+                    ? tr('Bilden glider närmare varannan mening och på markerade ord.')
+                    : tr('Bilden hoppar närmare varannan mening och på markerade ord, som när man klipper mellan två kameravinklar.')}
               </p>
             </Section>
-            <Section title="Vid klippen">
+            <Section title={tr('Vid klippen')}>
               <div className="grid grid-cols-3 gap-1.5">
                 {CUT_TRANSITIONS.map((c) => (
                   <button
                     key={c.id}
                     type="button"
-                    title={c.hint}
+                    title={tr(c.hint)}
                     onClick={() => set({ ...edit, transition: c.id })}
                     className={`rounded-md border px-2 py-1.5 text-xs ${edit.transition === c.id ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
                   >
-                    {c.label}
+                    {tr(c.label)}
                   </button>
                 ))}
               </div>
               <p className="text-xs text-gray-400">
-                {CUT_TRANSITIONS.find((c) => c.id === edit.transition)?.hint}
-                {edit.transition === 'punch' && props.resolved.layout !== 'single' ? ' Fungerar bara med layouten Följ talaren.' : ''}
-                {edit.transition !== 'none' && props.cuts === 0 ? ' Klippet har inga klipp än: ta bort ord eller pauser.' : ''}
+                {tr(CUT_TRANSITIONS.find((c) => c.id === edit.transition)?.hint ?? '')}
+                {edit.transition === 'punch' && props.resolved.layout !== 'single' ? tr(' Fungerar bara med layouten Följ talaren.') : ''}
+                {edit.transition !== 'none' && props.cuts === 0 ? tr(' Klippet har inga klipp än: ta bort ord eller pauser.') : ''}
               </p>
             </Section>
-            <Section title="Färg">
+            <Section title={tr('Färg')}>
               <div className="grid grid-cols-4 gap-1.5">
                 {COLOR_LOOKS.map((c) => (
                   <button
@@ -764,21 +754,21 @@ export function SettingsPanel(props: SettingsPanelProps) {
                     className={`rounded-md border p-1.5 text-xs ${edit.color === c.id ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
                   >
                     <span className="block h-4 rounded-sm mb-1" style={{ background: swatch(c.id) }} aria-hidden />
-                    {c.label}
+                    {tr(c.label)}
                   </button>
                 ))}
               </div>
             </Section>
-            <Section title="Förloppsstapel">
+            <Section title={tr('Förloppsstapel')}>
               <Toggle
-                label="Visa hur långt klippet har kommit"
+                label={tr('Visa hur långt klippet har kommit')}
                 checked={edit.progress.enabled}
                 onChange={(v) => set({ ...edit, progress: { ...edit.progress, enabled: v } })}
               />
               {edit.progress.enabled && (
                 <div className="flex items-center gap-3">
                   <ColorField
-                    label="Färg"
+                    label={tr('Färg')}
                     value={edit.progress.color}
                     onChange={(v, key) => set({ ...edit, progress: { ...edit.progress, color: v } }, key)}
                   />
@@ -790,7 +780,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                         onClick={() => set({ ...edit, progress: { ...edit.progress, position: pos } })}
                         className={`rounded-md border px-2 py-1 text-xs ${edit.progress.position === pos ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
                       >
-                        {pos === 'top' ? 'Uppe' : 'Nere'}
+                        {pos === 'top' ? tr('Uppe') : tr('Nere')}
                       </button>
                     ))}
                   </div>
@@ -798,46 +788,39 @@ export function SettingsPanel(props: SettingsPanelProps) {
               )}
             </Section>
             {stackLayout && facecam && (
-              <Section title={props.resolved.layout === 'facecam' ? 'Kameran' : 'Skärmen'}>
+              <Section title={props.resolved.layout === 'facecam' ? tr('Kameran') : tr('Skärmen')}>
                 {facecam.found === 'guess' && (
-                  <p className="text-xs text-amber-300/90">
-                    Hittade ingen tydlig ram runt kameran, så rutan är uppskattad runt ansiktet.
-                  </p>
+                  <p className="text-xs text-amber-300/90">{tr('Hittade ingen tydlig ram runt kameran, så rutan är uppskattad runt ansiktet.')}</p>
                 )}
                 <Slider
-                  label={props.resolved.layout === 'facecam' ? 'Kamerans storlek' : 'Skärmens storlek'}
+                  label={props.resolved.layout === 'facecam' ? tr('Kamerans storlek') : tr('Skärmens storlek')}
                   value={panelValue}
                   min={PANEL_SIZE_RANGE.min}
                   max={PANEL_SIZE_RANGE.max}
                   step={0.01}
-                  format={(v) => (edit.panelSize == null ? `Auto (${Math.round(v * 100)} %)` : `${Math.round(v * 100)} %`)}
+                  format={(v) => (edit.panelSize == null ? tr('Auto ({0} %)', Math.round(v * 100)) : `${Math.round(v * 100)} %`)}
                   onChange={(v, key) => set({ ...edit, panelSize: v }, key)}
                 />
                 {edit.panelSize != null && (
-                  <button type="button" onClick={() => set({ ...edit, panelSize: null })} className="text-xs text-accent-300 hover:text-accent-400">
-                    Automatisk storlek
-                  </button>
+                  <button type="button" onClick={() => set({ ...edit, panelSize: null })} className="text-xs text-accent-300 hover:text-accent-400">{tr('Automatisk storlek')}</button>
                 )}
                 <Toggle
-                  label={props.resolved.layout === 'facecam' ? 'Kameran nedtill' : 'Skärmen nedtill'}
+                  label={props.resolved.layout === 'facecam' ? tr('Kameran nedtill') : tr('Skärmen nedtill')}
                   checked={edit.splitSwap}
                   onChange={(v) => set({ ...edit, splitSwap: v })}
                 />
               </Section>
             )}
             {props.canCrop && props.resolved.layout === 'single' && (
-              <Section title="Beskärning">
-                <p className="text-xs text-gray-400">
-                  Bilden följer den som pratar. Vill du bestämma själv: spola dit, tryck på Beskär och dra
-                  rutan. Det gäller därifrån tills nästa ändring.
-                </p>
+              <Section title={tr('Beskärning')}>
+                <p className="text-xs text-gray-400">{tr('Bilden följer den som pratar. Vill du bestämma själv: spola dit, tryck på Beskär och dra rutan. Det gäller därifrån tills nästa ändring.')}</p>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => props.onCropMode(!props.cropMode)}
                     className={`rounded-md px-3 py-1.5 text-sm font-medium ${props.cropMode ? 'bg-accent-500 text-white' : 'bg-base-800 hover:bg-base-700'}`}
                   >
-                    {props.cropMode ? 'Klar' : 'Beskär'}
+                    {props.cropMode ? tr('Klar') : tr('Beskär')}
                   </button>
                   <button
                     type="button"
@@ -850,32 +833,26 @@ export function SettingsPanel(props: SettingsPanelProps) {
                       })
                     }
                     className="rounded-md px-3 py-1.5 text-sm bg-base-800 hover:bg-base-700"
-                  >
-                    Följ talaren härifrån
-                  </button>
+                  >{tr('Följ talaren härifrån')}</button>
                   {edit.reframe.length > 0 && (
                     <button
                       type="button"
                       onClick={() => set({ ...edit, reframe: [] })}
                       className="rounded-md px-3 py-1.5 text-sm text-gray-300 hover:text-white"
-                    >
-                      Återställ
-                    </button>
+                    >{tr('Återställ')}</button>
                   )}
                 </div>
                 {edit.reframe.length > 0 && (
                   <ul className="space-y-1 text-sm">
                     {edit.reframe.map((key) => (
                       <li key={key.t} className="flex items-center justify-between rounded bg-base-900 px-2 py-1">
-                        <span>
-                          Från {formatTime(Math.max(0, key.t - edit.start))}:{' '}
-                          {key.cx === null ? 'följer talaren' : `fast (${Math.round(key.cx * 100)} %)`}
+                        <span>{tr('Från {0}: {1}', formatTime(Math.max(0, key.t - edit.start)), key.cx === null ? tr('följer talaren') : tr('fast ({0} %)', Math.round(key.cx * 100)))}
                         </span>
                         <button
                           type="button"
                           onClick={() => set({ ...edit, reframe: edit.reframe.filter((k) => k !== key) })}
                           className="text-gray-400 hover:text-red-300 px-1"
-                          aria-label="Ta bort"
+                          aria-label={tr('Ta bort')}
                         >
                           ✕
                         </button>
@@ -891,12 +868,12 @@ export function SettingsPanel(props: SettingsPanelProps) {
         {tab === 'title' && (
           <>
             <Toggle
-              label="Visa rubrik överst"
+              label={tr('Visa rubrik överst')}
               checked={edit.title.enabled}
               onChange={(v) => set({ ...edit, title: { ...edit.title, enabled: v } })}
             />
             <label className="block text-sm space-y-1">
-              <span>Text</span>
+              <span>{tr('Text')}</span>
               <textarea
                 value={edit.title.text}
                 maxLength={120}
@@ -905,12 +882,12 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 className="w-full rounded-lg bg-base-900 border border-base-700 px-3 py-2 text-sm focus:outline-none focus:border-accent-500"
               />
             </label>
-            <Section title="Hur länge">
+            <Section title={tr('Hur länge')}>
               <div className="flex gap-2">
                 {(
                   [
-                    ['intro', 'Första 3 sekunderna'],
-                    ['all', 'Hela klippet'],
+                    ['intro', tr('Första 3 sekunderna')],
+                    ['all', tr('Hela klippet')],
                   ] as ['intro' | 'all', string][]
                 ).map(([id, label]) => (
                   <button
@@ -924,10 +901,8 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 ))}
               </div>
             </Section>
-            <p className="text-xs text-gray-400">
-              En kort rubrik i början får fler att stanna kvar. Förslaget kommer från AI:n.
-            </p>
-            <Section title="Fler förslag">
+            <p className="text-xs text-gray-400">{tr('En kort rubrik i början får fler att stanna kvar. Förslaget kommer från AI:n.')}</p>
+            <Section title={tr('Fler förslag')}>
               <button
                 type="button"
                 disabled={busy === 'hooks'}
@@ -939,7 +914,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 }
                 className="w-full rounded-md bg-base-800 hover:bg-base-700 disabled:opacity-50 px-3 py-1.5 text-sm"
               >
-                {busy === 'hooks' ? 'AI:n skriver ...' : 'Föreslå rubriker med AI'}
+                {busy === 'hooks' ? tr('AI:n skriver ...') : tr('Föreslå rubriker med AI')}
               </button>
               {hooks.length > 0 && (
                 <ul className="space-y-1">
@@ -957,11 +932,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 </ul>
               )}
             </Section>
-            <Section title="Omslagsbild">
-              <p className="text-xs text-gray-400">
-                Spola till en bra bild i klippet och gör ett omslag av den, till exempel för Reels eller som miniatyr.
-              </p>
-              <Toggle label="Med rubriken" checked={coverTitle} onChange={setCoverTitle} />
+            <Section title={tr('Omslagsbild')}>
+              <p className="text-xs text-gray-400">{tr('Spola till en bra bild i klippet och gör ett omslag av den, till exempel för Reels eller som miniatyr.')}</p>
+              <Toggle label={tr('Med rubriken')} checked={coverTitle} onChange={setCoverTitle} />
               <button
                 type="button"
                 disabled={busy === 'cover'}
@@ -973,7 +946,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 }
                 className="w-full rounded-md bg-base-800 hover:bg-base-700 disabled:opacity-50 px-3 py-1.5 text-sm"
               >
-                {busy === 'cover' ? 'Gör omslaget ...' : 'Gör omslag av bilden som visas nu'}
+                {busy === 'cover' ? tr('Gör omslaget ...') : tr('Gör omslag av bilden som visas nu')}
               </button>
               <button
                 type="button"
@@ -982,13 +955,13 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   run('moments', async () => {
                     const found = await props.onSuggestMoments();
                     setMoments(found);
-                    return found.length ? null : 'Hittade inga bra bilder i klippet.';
+                    return found.length ? null : tr('Hittade inga bra bilder i klippet.');
                   })
                 }
                 className="w-full rounded-md bg-base-800 hover:bg-base-700 disabled:opacity-50 px-3 py-1.5 text-sm"
-                title="AI:n letar efter bilder med ett stort, skarpt ansikte"
+                title={tr('AI:n letar efter bilder med ett stort, skarpt ansikte')}
               >
-                {busy === 'moments' ? 'Letar ...' : 'Hitta bästa bilderna'}
+                {busy === 'moments' ? tr('Letar ...') : tr('Hitta bästa bilderna')}
               </button>
               {moments.length > 0 && (
                 <div className="grid grid-cols-2 gap-1.5">
@@ -1004,10 +977,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
                         })
                       }
                       className="rounded-md overflow-hidden border border-base-700 hover:border-accent-500 disabled:opacity-50"
-                      title="Gör omslag av den här bilden"
+                      title={tr('Gör omslag av den här bilden')}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={m.url} alt={`Bild vid ${m.t.toFixed(1)} s`} className="w-full aspect-video object-cover bg-black" />
+                      <img src={m.url} alt={tr('Bild vid {0} s', m.t.toFixed(1))} className="w-full aspect-video object-cover bg-black" />
                     </button>
                   ))}
                 </div>
@@ -1015,10 +988,8 @@ export function SettingsPanel(props: SettingsPanelProps) {
               {cover && (
                 <div className="space-y-1.5">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={cover} alt="Omslagsbild" className="w-full rounded-md bg-black" />
-                  <a href={cover} download="omslag.jpg" className="block text-center text-sm text-accent-300 hover:text-accent-400">
-                    Ladda ner omslaget
-                  </a>
+                  <img src={cover} alt={tr('Omslagsbild')} className="w-full rounded-md bg-black" />
+                  <a href={cover} download="omslag.jpg" className="block text-center text-sm text-accent-300 hover:text-accent-400">{tr('Ladda ner omslaget')}</a>
                 </div>
               )}
             </Section>
@@ -1033,15 +1004,13 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={logoUrl(brand.logo.version)}
-                    alt="Din logga"
+                    alt={tr('Din logga')}
                     className="h-14 w-20 object-contain rounded bg-[repeating-conic-gradient(#2a2a35_0%_25%,#1f1f28_0%_50%)] bg-[length:12px_12px]"
                   />
-                  <FileButton accept="image/png,image/jpeg,image/webp" busy={busy === 'logo'} onFile={addLogo}>
-                    Byt logga
-                  </FileButton>
+                  <FileButton accept="image/png,image/jpeg,image/webp" busy={busy === 'logo'} onFile={addLogo}>{tr('Byt logga')}</FileButton>
                 </div>
-                <Toggle label="Visa logga" checked={edit.logo.enabled} onChange={(v) => setLogo({ enabled: v })} />
-                <Section title="Placering">
+                <Toggle label={tr('Visa logga')} checked={edit.logo.enabled} onChange={(v) => setLogo({ enabled: v })} />
+                <Section title={tr('Placering')}>
                   <div className="grid grid-cols-2 gap-1.5">
                     {LOGO_CORNERS.map((c) => (
                       <button
@@ -1050,13 +1019,13 @@ export function SettingsPanel(props: SettingsPanelProps) {
                         onClick={() => setLogo({ corner: c, enabled: true })}
                         className={`rounded-md border px-2 py-1.5 text-sm ${edit.logo.corner === c ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
                       >
-                        {CORNER_LABELS[c]}
+                        {tr(CORNER_LABELS[c])}
                       </button>
                     ))}
                   </div>
                 </Section>
                 <Slider
-                  label="Storlek"
+                  label={tr('Storlek')}
                   value={edit.logo.size}
                   min={0.06}
                   max={0.4}
@@ -1065,7 +1034,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   onChange={(v, key) => setLogo({ size: v }, key)}
                 />
                 <Slider
-                  label="Synlighet"
+                  label={tr('Synlighet')}
                   value={edit.logo.opacity}
                   min={0.2}
                   max={1}
@@ -1076,28 +1045,19 @@ export function SettingsPanel(props: SettingsPanelProps) {
               </>
             ) : (
               <>
-                <p className="text-sm text-gray-300">
-                  Lägg din logga i ett hörn av klippen. En PNG med genomskinlig bakgrund blir snyggast.
-                </p>
-                <FileButton accept="image/png,image/jpeg,image/webp" busy={busy === 'logo'} onFile={addLogo}>
-                  Ladda upp logga
-                </FileButton>
+                <p className="text-sm text-gray-300">{tr('Lägg din logga i ett hörn av klippen. En PNG med genomskinlig bakgrund blir snyggast.')}</p>
+                <FileButton accept="image/png,image/jpeg,image/webp" busy={busy === 'logo'} onFile={addLogo}>{tr('Ladda upp logga')}</FileButton>
               </>
             )}
-            <Section title="Intro och outro">
+            <Section title={tr('Intro och outro')}>
               {(brand.clips ?? []).length === 0 ? (
-                <p className="text-xs text-gray-400">
-                  Ladda upp en kort video under{' '}
-                  <a href="/settings#intro" className="text-accent-400 hover:text-accent-300">
-                    Inställningar
-                  </a>{' '}
-                  så kan den läggas före eller efter klippet.
-                </p>
+                <p className="text-xs text-gray-400">{tr('Ladda upp en kort video under')}{' '}
+                  <a href="/settings#intro" className="text-accent-400 hover:text-accent-300">{tr('Inställningar')}</a>{' '}{tr('så kan den läggas före eller efter klippet.')}</p>
               ) : (
                 (
                   [
-                    ['intro', 'Intro (före klippet)'],
-                    ['outro', 'Outro (efter klippet)'],
+                    ['intro', tr('Intro (före klippet)')],
+                    ['outro', tr('Outro (efter klippet)')],
                   ] as const
                 ).map(([key, label]) => (
                   <label key={key} className="block text-sm space-y-1">
@@ -1107,7 +1067,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                       onChange={(e) => set({ ...edit, [key]: e.target.value || null })}
                       className="w-full rounded-md bg-base-800 px-2 py-1.5"
                     >
-                      <option value="">Inget</option>
+                      <option value="">{tr('Inget')}</option>
                       {(brand.clips ?? []).map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name} ({c.duration.toFixed(1)} s)
@@ -1118,7 +1078,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 ))
               )}
               {(edit.intro || edit.outro) && (
-                <p className="text-xs text-gray-400">Läggs på när klippet renderas. Förhandsvisningen visar bara klippet.</p>
+                <p className="text-xs text-gray-400">{tr('Läggs på när klippet renderas. Förhandsvisningen visar bara klippet.')}</p>
               )}
             </Section>
           </>
@@ -1126,11 +1086,11 @@ export function SettingsPanel(props: SettingsPanelProps) {
 
         {tab === 'sound' && (
           <>
-            <Section title="Ljudeffekter">
+            <Section title={tr('Ljudeffekter')}>
               {(
                 [
-                  ['cuts', 'Vid klippen', ['none', 'whoosh', 'pop', 'click']],
-                  ['title', 'När rubriken kommer', ['none', 'ding', 'whoosh', 'pop']],
+                  ['cuts', tr('Vid klippen'), ['none', 'whoosh', 'pop', 'click']],
+                  ['title', tr('När rubriken kommer'), ['none', 'ding', 'whoosh', 'pop']],
                 ] as const
               ).map(([key, label, choices]) => (
                 <div key={key} className="space-y-1.5">
@@ -1146,14 +1106,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
                         }}
                         className={`rounded-md border px-2 py-1.5 text-xs ${edit.sfx[key] === id ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
                       >
-                        {id === 'none' ? 'Inget' : sfxSound(id)?.label}
+                        {id === 'none' ? tr('Inget') : tr(sfxSound(id)?.label ?? '')}
                       </button>
                     ))}
                   </div>
                 </div>
               ))}
               <Toggle
-                label="Pop när en emoji dyker upp"
+                label={tr('Pop när en emoji dyker upp')}
                 checked={edit.sfx.emojis}
                 onChange={(v) => {
                   set({ ...edit, sfx: { ...edit.sfx, emojis: v } });
@@ -1161,7 +1121,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 }}
               />
               <Slider
-                label="Volym"
+                label={tr('Volym')}
                 value={edit.sfx.volume}
                 min={0.1}
                 max={1}
@@ -1171,20 +1131,18 @@ export function SettingsPanel(props: SettingsPanelProps) {
               />
               <p className="text-xs text-gray-400">
                 {edit.sfx.cuts !== 'none' && props.cuts === 0
-                  ? 'Klippet har inga klipp än: ta bort ord eller pauser för att höra ljudet vid klippen.'
-                  : 'Appens egna ljud. Du hör dem i förhandsvisningen när klippet spelas.'}
+                  ? tr('Klippet har inga klipp än: ta bort ord eller pauser för att höra ljudet vid klippen.')
+                  : tr('Appens egna ljud. Du hör dem i förhandsvisningen när klippet spelas.')}
               </p>
             </Section>
-            <Section title="Bakgrundsmusik">
+            <Section title={tr('Bakgrundsmusik')}>
               {tracks.length > 0 ? (
                 <div className="space-y-1.5">
                   <button
                     type="button"
                     onClick={() => set({ ...edit, music: null })}
                     className={`w-full rounded-md border px-3 py-2 text-left text-sm ${!edit.music ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
-                  >
-                    Ingen musik
-                  </button>
+                  >{tr('Ingen musik')}</button>
                   {tracks.map((t) => (
                     <button
                       key={t.id}
@@ -1198,16 +1156,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-gray-300">Ladda upp en låt du har rätt att använda, så kan du lägga den under klippen.</p>
+                <p className="text-sm text-gray-300">{tr('Ladda upp en låt du har rätt att använda, så kan du lägga den under klippen.')}</p>
               )}
-              <FileButton accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" busy={busy === 'music'} onFile={addMusic}>
-                + Ladda upp musik
-              </FileButton>
+              <FileButton accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" busy={busy === 'music'} onFile={addMusic}>{tr('+ Ladda upp musik')}</FileButton>
             </Section>
             {edit.music && (
               <>
                 <Slider
-                  label="Volym"
+                  label={tr('Volym')}
                   value={edit.music.volume}
                   min={0.05}
                   max={1}
@@ -1215,10 +1171,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   format={(v) => `${Math.round(v * 100)} %`}
                   onChange={(v, key) => edit.music && set({ ...edit, music: { ...edit.music, volume: v } }, key)}
                 />
-                <p className="text-xs text-gray-400">
-                  Musiken sänks automatiskt när någon pratar, och tonas in och ut. I förhandsvisningen hörs den utan
-                  den sänkningen.
-                </p>
+                <p className="text-xs text-gray-400">{tr('Musiken sänks automatiskt när någon pratar, och tonas in och ut. I förhandsvisningen hörs den utan den sänkningen.')}</p>
               </>
             )}
           </>
@@ -1227,13 +1180,8 @@ export function SettingsPanel(props: SettingsPanelProps) {
         {tab === 'broll' && (
           <>
             {pexels && !pexels.configured ? (
-              <p className="text-sm text-gray-300">
-                B-roll hämtas från Pexels, gratis videoklipp. Lägg in en nyckel på{' '}
-                <a href="/settings#broll" className="text-accent-300 hover:text-accent-400">
-                  inställningssidan
-                </a>{' '}
-                först.
-              </p>
+              <p className="text-sm text-gray-300">{tr('B-roll hämtas från Pexels, gratis videoklipp. Lägg in en nyckel på')}{' '}
+                <a href="/settings#broll" className="text-accent-300 hover:text-accent-400">{tr('inställningssidan')}</a>{' '}{tr('först.')}</p>
             ) : (
               <>
                 <button
@@ -1242,14 +1190,14 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   onClick={() =>
                     run('broll', async () => {
                       const count = await props.onSuggestBroll();
-                      return `AI:n lade till ${count} ${count === 1 ? 'video' : 'videor'}.`;
+                      return tr('AI:n lade till {0} {1}.', count, count === 1 ? tr('video') : tr('videor'));
                     })
                   }
                   className="w-full rounded-md px-3 py-2 text-sm font-medium bg-base-800 hover:bg-base-700 disabled:opacity-50"
                 >
-                  {busy === 'broll' ? 'Arbetar ...' : 'Föreslå B-roll med AI'}
+                  {busy === 'broll' ? tr('Arbetar ...') : tr('Föreslå B-roll med AI')}
                 </button>
-                <Section title="Sök själv">
+                <Section title={tr('Sök själv')}>
                   <form
                     className="flex gap-2"
                     onSubmit={(e) => {
@@ -1260,20 +1208,18 @@ export function SettingsPanel(props: SettingsPanelProps) {
                     <input
                       value={brollQuery}
                       onChange={(e) => setBrollQuery(e.target.value)}
-                      placeholder="Till exempel: city night"
-                      aria-label="Sök B-roll"
+                      placeholder={tr('Till exempel: city night')}
+                      aria-label={tr('Sök B-roll')}
                       className="min-w-0 flex-1 rounded-md bg-base-800 px-2 py-1.5 text-sm"
                     />
-                    <button type="submit" disabled={busy === 'broll' || !brollQuery.trim()} className="rounded-md px-3 py-1.5 text-sm bg-base-800 hover:bg-base-700 disabled:opacity-50">
-                      Sök
-                    </button>
+                    <button type="submit" disabled={busy === 'broll' || !brollQuery.trim()} className="rounded-md px-3 py-1.5 text-sm bg-base-800 hover:bg-base-700 disabled:opacity-50">{tr('Sök')}</button>
                   </form>
                   <p className="text-xs text-gray-400">
-                    {props.anchor ? `Läggs till från ordet "${props.anchor.text}" (där uppspelningen står).` : 'Spola till ett ord i klippet där videon ska börja.'}
+                    {props.anchor ? tr('Läggs till från ordet "{0}" (där uppspelningen står).', props.anchor.text) : tr('Spola till ett ord i klippet där videon ska börja.')}
                   </p>
                   {brollResults && (
                     brollResults.length === 0 ? (
-                      <p className="text-xs text-gray-400">Inga träffar. Prova andra ord, gärna på engelska.</p>
+                      <p className="text-xs text-gray-400">{tr('Inga träffar. Prova andra ord, gärna på engelska.')}</p>
                     ) : (
                       <div className="grid grid-cols-3 gap-1.5">
                         {brollResults.map((v) => (
@@ -1283,7 +1229,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                             disabled={busy === 'broll' || !props.anchor}
                             onClick={() => addBroll(v)}
                             className="relative aspect-[9/16] overflow-hidden rounded bg-base-800 disabled:opacity-50"
-                            title={`${v.duration} s, av ${v.author}`}
+                            title={tr('{0} s, av {1}', v.duration, v.author)}
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={v.thumb} alt="" className="h-full w-full object-cover" />
@@ -1295,7 +1241,7 @@ export function SettingsPanel(props: SettingsPanelProps) {
                   )}
                 </Section>
                 {edit.broll.length > 0 && (
-                  <Section title="I klippet">
+                  <Section title={tr('I klippet')}>
                     <ul className="space-y-2">
                       {edit.broll.map((b, i) => (
                         <li key={`${b.video.id}-${b.wordId}`} className="rounded-md bg-base-900 p-2 space-y-1.5">
@@ -1303,9 +1249,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={b.video.thumb} alt="" className="h-12 w-8 shrink-0 rounded object-cover" />
                             <div className="min-w-0 flex-1 text-xs">
-                              <p className="truncate">Från &quot;{props.wordText(b.wordId)}&quot;</p>
+                              <p className="truncate">{tr('Från "{0}"', props.wordText(b.wordId))}</p>
                               <p className="truncate text-gray-400">
-                                av{' '}
+                                {tr('av')}{' '}
                                 <a href={b.video.authorUrl} target="_blank" rel="noreferrer" className="hover:text-white">
                                   {b.video.author}
                                 </a>
@@ -1315,12 +1261,10 @@ export function SettingsPanel(props: SettingsPanelProps) {
                               type="button"
                               onClick={() => set({ ...edit, broll: edit.broll.filter((_, k) => k !== i) })}
                               className="text-xs text-gray-400 hover:text-white"
-                            >
-                              Ta bort
-                            </button>
+                            >{tr('Ta bort')}</button>
                           </div>
                           <Slider
-                            label="Längd"
+                            label={tr('Längd')}
                             value={b.duration}
                             min={BROLL_DURATION.min}
                             max={BROLL_DURATION.max}
@@ -1333,12 +1277,9 @@ export function SettingsPanel(props: SettingsPanelProps) {
                     </ul>
                   </Section>
                 )}
-                <p className="text-xs text-gray-500">
-                  Videor från{' '}
-                  <a href="https://www.pexels.com" target="_blank" rel="noreferrer" className="hover:text-white underline">
-                    Pexels
-                  </a>
-                  . Videon fyller bilden, ljudet från klippet hörs som vanligt.
+                <p className="text-xs text-gray-500">{tr('Videor från')}{' '}
+                  <a href="https://www.pexels.com" target="_blank" rel="noreferrer" className="hover:text-white underline">{tr('Pexels')}</a>
+                  {'. '}{tr('Videon fyller bilden, ljudet från klippet hörs som vanligt.')}
                 </p>
               </>
             )}

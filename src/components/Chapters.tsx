@@ -1,5 +1,6 @@
 'use client';
 
+import { useTr } from '@/components/i18n';
 import { useState } from 'react';
 import { chapterTime, formatChapters } from '@/lib/chapters';
 import type { Chapter } from '@/lib/types';
@@ -14,6 +15,7 @@ export function Chapters({
   duration: number;
   saved?: { items: Chapter[]; at: string };
 }) {
+  const tr = useTr();
   const [chapters, setChapters] = useState<Chapter[] | null>(saved?.items ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +27,7 @@ export function Chapters({
     try {
       const res = await fetch(`/api/jobs/${jobId}/chapters`, { method: 'POST' });
       const body = await res.json();
-      if (!res.ok) throw new Error(body.error || `Fel ${res.status}`);
+      if (!res.ok) throw new Error(body.error || tr('Fel {0}', res.status));
       setChapters(body.chapters.items);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -41,7 +43,7 @@ export function Chapters({
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       },
-      () => setError('Kunde inte kopiera kapitlen.'),
+      () => setError(tr('Kunde inte kopiera kapitlen.')),
     );
   }
 
@@ -50,12 +52,12 @@ export function Chapters({
     <section className="bg-base-900 rounded-xl2 p-5 space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <div className="mr-auto">
-          <h2 className="font-semibold">Kapitel för hela videon</h2>
-          <p className="text-xs text-gray-400">Klistra in dem i beskrivningen när du lägger upp hela videon på YouTube.</p>
+          <h2 className="font-semibold">{tr('Kapitel för hela videon')}</h2>
+          <p className="text-xs text-gray-400">{tr('Klistra in dem i beskrivningen när du lägger upp hela videon på YouTube.')}</p>
         </div>
         {chapters && (
           <button type="button" onClick={copy} className="rounded-lg bg-accent-500 hover:bg-accent-400 px-3 py-1.5 text-sm font-semibold">
-            {copied ? 'Kopierat!' : 'Kopiera'}
+            {copied ? tr('Kopierat!') : tr('Kopiera')}
           </button>
         )}
         <button
@@ -64,7 +66,7 @@ export function Chapters({
           disabled={busy}
           className="rounded-lg bg-base-800 hover:bg-base-700 disabled:opacity-60 px-3 py-1.5 text-sm"
         >
-          {busy ? 'Skapar ...' : chapters ? 'Gör om' : 'Skapa kapitel'}
+          {busy ? tr('Skapar ...') : chapters ? tr('Gör om') : tr('Skapa kapitel')}
         </button>
       </div>
       {chapters && (
@@ -76,7 +78,7 @@ export function Chapters({
           ))}
         </ol>
       )}
-      {error && <p className="text-sm text-red-300">{error}</p>}
+      {error && <p className="text-sm text-red-300">{tr(error)}</p>}
     </section>
   );
 }
