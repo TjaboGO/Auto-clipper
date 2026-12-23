@@ -30,6 +30,7 @@ import { CAPTION_LANGUAGES, captionLanguage } from '@/lib/edit/translation';
 import { CUT_TRANSITIONS, ZOOM_LEVELS, ZOOM_STYLES } from '@/lib/edit/zoom';
 import { BUILT_IN_LOOKS } from '@/lib/edit/looks';
 import { sfxSound } from '@/lib/edit/sfx';
+import { applyColor, COLOR_LOOKS, type ColorLook } from '@/lib/edit/color';
 import { playSfx } from './sfxPlayer';
 import type {
   AspectRatio,
@@ -94,6 +95,12 @@ interface SettingsPanelProps {
   wordText: (id: string) => string;
   /** Let the AI add B-roll; returns how many. */
   onSuggestBroll: () => Promise<number>;
+}
+
+/** A strip of sample colours (skin, sky, grass, red) as a look shows them. */
+function swatch(look: ColorLook): string {
+  const samples: [number, number, number][] = [[224, 172, 140], [110, 170, 230], [90, 160, 90], [210, 70, 60]];
+  return `linear-gradient(90deg, ${samples.map((s, i) => `rgb(${applyColor(look, s).join(',')}) ${i * 25}% ${(i + 1) * 25}%`).join(', ')})`;
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -746,6 +753,21 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 {edit.transition === 'punch' && props.resolved.layout !== 'single' ? ' Fungerar bara med layouten Följ talaren.' : ''}
                 {edit.transition !== 'none' && props.cuts === 0 ? ' Klippet har inga klipp än: ta bort ord eller pauser.' : ''}
               </p>
+            </Section>
+            <Section title="Färg">
+              <div className="grid grid-cols-4 gap-1.5">
+                {COLOR_LOOKS.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => set({ ...edit, color: c.id })}
+                    className={`rounded-md border p-1.5 text-xs ${edit.color === c.id ? 'border-accent-500 bg-accent-500/10' : 'border-base-700 hover:border-base-600'}`}
+                  >
+                    <span className="block h-4 rounded-sm mb-1" style={{ background: swatch(c.id) }} aria-hidden />
+                    {c.label}
+                  </button>
+                ))}
+              </div>
             </Section>
             <Section title="Förloppsstapel">
               <Toggle

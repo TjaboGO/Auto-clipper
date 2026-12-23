@@ -5,7 +5,7 @@ import type { CaptionMetrics, CaptionPage, TitleMetrics } from '@/lib/edit/capti
 import { cxAt, playableTime, toOutputTime, toSourceTime } from '@/lib/edit/timeline';
 import { logoRect, progressRect } from '@/lib/edit/layout';
 import type { ClipEdit, LogoImage, TimeRange } from '@/lib/edit/types';
-import { drawCaptions, drawCropView, drawEmoji, drawFrame, drawLogo, drawTitle, type FrameSpec } from './draw';
+import { drawCaptions, drawCropView, drawEmoji, drawFrame, drawLogo, drawTitle, drawTransition, gradeCanvas, type FrameSpec } from './draw';
 import { emojiFile, emojiPop, type EmojiShow } from '@/lib/edit/emoji';
 import { FLASH, zoomAmount, type ZoomPlan } from '@/lib/edit/zoom';
 import type { SfxEvent } from '@/lib/edit/sfx';
@@ -49,6 +49,8 @@ interface PreviewProps {
   zoom: ZoomPlan | null;
   /** White flashes at the cuts (finished clip's timeline). */
   flash: TimeRange[];
+  /** Where the cuts are (finished clip's timeline), for the swipe and glitch. */
+  cuts: number[];
   /** Sound effects: when each starts (finished clip's timeline), and how loud. */
   sfx: { events: SfxEvent[]; volume: number };
   /** Background music to play along (looped), or null. */
@@ -133,6 +135,8 @@ export function Preview(props: PreviewProps) {
     }
     lastSfxTime.current = video.paused ? null : o;
     drawFrame(ctx, video, p.spec, t, o !== null && p.zoom ? 1 + (p.zoom.factor - 1) * zoomAmount(p.zoom, o) : 1);
+    gradeCanvas(ctx, p.edit.color);
+    if (o !== null) drawTransition(ctx, p.edit.transition, p.cuts, o);
     if (o !== null && p.flash.some((f) => o >= f.start && o <= f.end)) {
       ctx.fillStyle = `rgba(255,255,255,${FLASH.alpha})`;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -146,6 +150,7 @@ export function Preview(props: PreviewProps) {
         if (on && clip.readyState >= 2 && clip.videoWidth) {
           const r = coverRect({ width: clip.videoWidth, height: clip.videoHeight }, p.spec.out);
           ctx.drawImage(clip, r.x, r.y, r.w, r.h, 0, 0, canvas.width, canvas.height);
+          gradeCanvas(ctx, p.edit.color);
         }
       }
       if (p.edit.logo.enabled && p.logo && logoImage.current) {

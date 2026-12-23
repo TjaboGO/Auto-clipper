@@ -5,6 +5,7 @@
 import type { CustomFont } from './fonts';
 import type { CutTransition, ZoomLevel, ZoomStyle } from './zoom';
 import type { SfxSettings } from './sfx';
+import type { ColorLook } from './color';
 
 export type AspectRatio = '9:16' | '1:1' | '4:5' | '16:9';
 
@@ -155,6 +156,8 @@ export interface ClipEdit {
   transition: CutTransition;
   /** Sound effects at the cuts, the emojis and the title. */
   sfx: SfxSettings;
+  /** Colour grade of the picture (edit/color.ts). */
+  color: ColorLook;
 }
 
 /** Translated captions: each transcript sentence (by its index) in another language. */
@@ -178,6 +181,7 @@ export interface BrandStyle {
   removeFillers?: boolean;
   removePauses?: boolean;
   sfx?: SfxSettings;
+  color?: ColorLook;
   savedAt: string;
 }
 

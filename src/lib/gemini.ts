@@ -658,6 +658,7 @@ const videoStyleSchema: Schema = {
     zoom_style: enumOf(VIDEO_STYLE_CHOICES.zoomStyle),
     cut_transition: enumOf(VIDEO_STYLE_CHOICES.cutTransition),
     cut_transition_other: { type: Type.STRING },
+    color_look: enumOf(VIDEO_STYLE_CHOICES.colorLook),
     broll: enumOf(VIDEO_STYLE_CHOICES.broll),
     music: { type: Type.BOOLEAN },
     music_mood: { type: Type.STRING },
@@ -705,7 +706,10 @@ as #RRGGBB; "emojis" how often emojis pop up over the captions.
 sentences).
 - "zoom_level" and "zoom_style": punch-ins on the speaker (smooth glide or hard jump cut).
 - "cut_transition" at the jump cuts: none, punch_zoom (every second part slightly closer), flash \
-(a short white flash) or other (then describe it in "cut_transition_other", else leave it empty).
+(a short white flash), swipe (the picture slides out and the next one in), glitch (colour split \
+and jitter) or other (then describe it in "cut_transition_other", else leave it empty).
+- "color_look": the colour grade over the whole picture: none (natural), warm, cool, vivid \
+(saturated), film (muted, contrasty, dark corners), matte (faded, lifted blacks) or bw (black and white).
 - "broll": how often stock footage or other images cover the speaker.
 - Sound: "music" if there is background music, its "music_mood" (genre, mood, tempo, in Swedish) \
 and "music_volume" under the voice. Sound effects: "sfx_at_cuts" the sound at the jump cuts \

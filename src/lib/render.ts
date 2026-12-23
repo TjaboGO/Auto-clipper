@@ -9,7 +9,8 @@ import { captionFont, isCustomFontId } from './edit/fonts';
 import { captionMetrics, captionPages } from './edit/captionLayout';
 import { clipEmojiShows, emojiFile, emojiRect } from './edit/emoji';
 import { translatedWords } from './edit/translation';
-import { flashWindows, planGlides, zoomPlan } from './edit/zoom';
+import { cutTimes, flashWindows, planGlides, zoomPlan } from './edit/zoom';
+import { colorFilter } from './edit/color';
 import { ffmpegRate, nleRate } from './nle';
 import { probeFrameRate } from './probe';
 import { brollShows } from './edit/broll';
@@ -233,6 +234,9 @@ export async function renderClipEdit(opts: {
     sfx: sounds.length ? { sounds, volume: edit.sfx?.volume ?? 0.6 } : undefined,
     zoom: plan ? { plan, rate: planGlides(plan) ? ffmpegRate(nleRate(await probeFrameRate(sourcePath))) : undefined } : undefined,
     flash: edit.transition === 'flash' ? flashWindows(kept) : undefined,
+    color: colorFilter(edit.color) ?? undefined,
+    transition:
+      edit.transition === 'swipe' || edit.transition === 'glitch' ? { kind: edit.transition, cuts: cutTimes(kept) } : undefined,
   });
   // A clip with many cuts has a long graph: pass it as a file, not an argument.
   const graphPath = path.join(workDir, `${name}.filtergraph`);

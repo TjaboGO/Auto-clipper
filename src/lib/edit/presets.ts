@@ -4,6 +4,7 @@ import { captionLanguage } from './translation';
 import { knownEmoji } from './emoji';
 import { CUT_TRANSITIONS, ZOOM_LEVELS, ZOOM_STYLES, type ZoomLevel } from './zoom';
 import { DEFAULT_SFX, SFX_SOUNDS, type SfxSettings } from './sfx';
+import { COLOR_LOOKS } from './color';
 import type {
   AspectRatio,
   BrandStyle,
@@ -150,6 +151,7 @@ export function defaultEdit(opts: {
     zoomStyle: 'smooth',
     transition: 'none',
     sfx: { ...DEFAULT_SFX },
+    color: 'none',
   };
 }
 
@@ -246,6 +248,7 @@ export function upgradeEdit(edit: ClipEdit): ClipEdit {
     zoomStyle: oneOf(edit.zoomStyle, ZOOM_STYLES.map((z) => z.id), 'cut'),
     transition: oneOf(edit.transition, CUT_TRANSITIONS.map((c) => c.id), 'none'),
     sfx: sanitizeSfx(edit.sfx, DEFAULT_SFX),
+    color: oneOf(edit.color, COLOR_LOOKS.map((c) => c.id), 'none'),
   };
 }
 
@@ -345,6 +348,7 @@ export function withStyle(edit: ClipEdit, style: BrandStyle, hasLogo: boolean): 
     ...(typeof style.removeFillers === 'boolean' ? { removeFillers: style.removeFillers } : {}),
     ...(typeof style.removePauses === 'boolean' ? { removePauses: style.removePauses } : {}),
     ...(style.sfx ? { sfx: { ...style.sfx } } : {}),
+    ...(style.color ? { color: style.color } : {}),
   };
 }
 
@@ -361,6 +365,7 @@ export function styleOf(edit: ClipEdit): Omit<BrandStyle, 'savedAt'> {
     removeFillers: edit.removeFillers,
     removePauses: edit.removePauses,
     sfx: edit.sfx,
+    color: edit.color,
   };
 }
 
@@ -383,6 +388,7 @@ export function sanitizeStyle(raw: unknown): BrandStyle | null {
     ...(typeof raw.removeFillers === 'boolean' ? { removeFillers: raw.removeFillers } : {}),
     ...(typeof raw.removePauses === 'boolean' ? { removePauses: raw.removePauses } : {}),
     ...(isObject(raw.sfx) ? { sfx: sanitizeSfx(raw.sfx, DEFAULT_SFX) } : {}),
+    ...(raw.color !== undefined ? { color: oneOf(raw.color, COLOR_LOOKS.map((c) => c.id), 'none') } : {}),
     savedAt: new Date().toISOString(),
   };
 }
@@ -466,5 +472,6 @@ export function sanitizeEdit(
     zoomStyle: oneOf(raw.zoomStyle, ZOOM_STYLES.map((z) => z.id), fallback.zoomStyle ?? 'cut'),
     transition: oneOf(raw.transition, CUT_TRANSITIONS.map((c) => c.id), fallback.transition ?? 'none'),
     sfx: sanitizeSfx(raw.sfx, fallback.sfx ?? DEFAULT_SFX),
+    color: oneOf(raw.color, COLOR_LOOKS.map((c) => c.id), fallback.color ?? 'none'),
   };
 }

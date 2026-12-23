@@ -5,6 +5,7 @@
 import { captionFont, isCustomFontId } from './fonts';
 import { CAPTION_PRESETS, DEFAULT_LOGO, presetCaptions } from './presets';
 import { CUT_TRANSITIONS, ZOOM_LEVELS, type CutTransition, type ZoomLevel } from './zoom';
+import { COLOR_LOOKS, type ColorLook } from './color';
 import type { BrandStyle, CaptionPresetId, StyleOrigin } from './types';
 
 /** Gemini's answer (see videoStyleSchema in gemini.ts). */
@@ -31,6 +32,7 @@ export interface VideoStyleAnalysis {
   zoom_style: string;
   cut_transition: string;
   cut_transition_other: string;
+  color_look: string;
   broll: string;
   music: boolean;
   music_mood: string;
@@ -53,7 +55,8 @@ export const VIDEO_STYLE_CHOICES = {
   emojis: ['none', 'rare', 'often'],
   hookTitle: ['none', 'first_seconds', 'whole_clip'],
   zoomStyle: ['smooth', 'cut'],
-  cutTransition: ['none', 'punch_zoom', 'flash', 'other'],
+  cutTransition: ['none', 'punch_zoom', 'flash', 'swipe', 'glitch', 'other'],
+  colorLook: ['none', 'warm', 'cool', 'vivid', 'film', 'matte', 'bw'],
   broll: ['never', 'rare', 'often'],
   musicVolume: ['low', 'medium', 'high'],
   progressPosition: ['top', 'bottom'],
@@ -132,7 +135,8 @@ export function styleFromAnalysis(
   const hook = pick(a.hook_title, VIDEO_STYLE_CHOICES.hookTitle, 'none');
   const zoom = pick(a.zoom_level, ZOOM_LEVELS.map((z) => z.id), 'off' as ZoomLevel);
   const cut = pick(a.cut_transition, VIDEO_STYLE_CHOICES.cutTransition, 'none');
-  const transition: CutTransition = cut === 'punch_zoom' ? 'punch' : cut === 'flash' ? 'flash' : 'none';
+  const transition: CutTransition =
+    cut === 'punch_zoom' ? 'punch' : cut === 'flash' || cut === 'swipe' || cut === 'glitch' ? cut : 'none';
   const style: Omit<BrandStyle, 'savedAt'> = {
     captions,
     title: { enabled: hook !== 'none', duration: hook === 'whole_clip' ? 'all' : 'intro' },
@@ -145,6 +149,7 @@ export function styleFromAnalysis(
       color: hex(a.progress_color, '#FFFFFF'),
       position: pick(a.progress_position, VIDEO_STYLE_CHOICES.progressPosition, 'bottom'),
     },
+    color: pick(a.color_look, COLOR_LOOKS.map((c) => c.id), 'none' as ColorLook),
     removeFillers: a.fillers_removed === true,
     removePauses: a.pauses_removed === true,
     sfx: {

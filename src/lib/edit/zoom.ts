@@ -78,7 +78,7 @@ export function zoomBox(box: { x: number; y: number; w: number; h: number }, fac
 export type ZoomStyle = 'smooth' | 'cut';
 
 /** What happens where words or pauses were cut out. */
-export type CutTransition = 'none' | 'punch' | 'flash';
+export type CutTransition = 'none' | 'punch' | 'flash' | 'swipe' | 'glitch';
 
 export const ZOOM_STYLES: { id: ZoomStyle; label: string }[] = [
   { id: 'smooth', label: 'Mjuk' },
@@ -89,6 +89,8 @@ export const CUT_TRANSITIONS: { id: CutTransition; label: string; hint: string }
   { id: 'none', label: 'Ingen', hint: 'Klippen syns som de är.' },
   { id: 'punch', label: 'Zooma varannan', hint: 'Varannan del visas lite närmare, så att hoppen i bilden döljs.' },
   { id: 'flash', label: 'Blixt', hint: 'En kort vit blixt vid varje klipp.' },
+  { id: 'swipe', label: 'Svep', hint: 'Bilden sveper ut åt vänster och in från höger vid varje klipp.' },
+  { id: 'glitch', label: 'Glitch', hint: 'Färgerna delar sig och bilden hackar till vid varje klipp.' },
 ];
 
 /**

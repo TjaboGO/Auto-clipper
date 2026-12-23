@@ -16,6 +16,8 @@ import { cropLeft, fitRect, singleCrop, type OutputSize, type Panel, type Resolv
 import { cxAt } from '@/lib/edit/timeline';
 import { zoomBox } from '@/lib/edit/zoom';
 import type { CaptionSettings, CropKeyframe, SourceInfo } from '@/lib/edit/types';
+import { colorMatrix, colorVignette, gradePixels, vignetteBrightness, type ColorLook } from '@/lib/edit/color';
+import { glitchActive, glitchPixels, swipeOffset } from '@/lib/edit/transitions';
 
 export interface FrameSpec {
   source: SourceInfo;
@@ -339,5 +341,71 @@ export function drawTitle(
   ctx.fillStyle = '#141414';
   for (const r of rows) {
     ctx.fillText(r.line.map((i) => words[i]).join(' '), r.x, r.top + t.font.ascent * lineHeight);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Colour grade and the moving transitions, the preview's version of the
+// render's filters (edit/color.ts, edit/transitions.ts).
+
+let scratch: HTMLCanvasElement | null = null;
+
+/** A second canvas the size of the preview, read back often. */
+function scratchContext(width: number, height: number): CanvasRenderingContext2D | null {
+  scratch ??= document.createElement('canvas');
+  if (scratch.width !== width || scratch.height !== height) {
+    scratch.width = width;
+    scratch.height = height;
+  }
+  return scratch.getContext('2d', { willReadFrequently: true });
+}
+
+/** The corners darkened the way ffmpeg's vignette does it (the film look). */
+function drawVignette(ctx: CanvasRenderingContext2D): void {
+  const { width: W, height: H } = ctx.canvas;
+  const radius = Math.hypot(W, H) / 2;
+  const gradient = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, radius);
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) gradient.addColorStop(t, `rgba(0,0,0,${(1 - vignetteBrightness(t)).toFixed(3)})`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, W, H);
+}
+
+/** Put the colour look on what has been drawn on the canvas. */
+export function gradeCanvas(ctx: CanvasRenderingContext2D, look: ColorLook | undefined): void {
+  if (!colorMatrix(look)) return;
+  const { width: W, height: H } = ctx.canvas;
+  const s = scratchContext(W, H);
+  if (!s) return;
+  s.drawImage(ctx.canvas, 0, 0);
+  const image = s.getImageData(0, 0, W, H);
+  gradePixels(image.data, look);
+  ctx.putImageData(image, 0, 0);
+  if (colorVignette(look) > 0) drawVignette(ctx);
+}
+
+/** The swipe or glitch at time `o` of the finished clip, on what has been drawn. */
+export function drawTransition(ctx: CanvasRenderingContext2D, transition: string, cuts: number[], o: number): void {
+  const { width: W, height: H } = ctx.canvas;
+  if (transition === 'swipe') {
+    const offset = swipeOffset(cuts, o);
+    if (offset === 0) return;
+    const s = scratchContext(W, H);
+    if (!s) return;
+    s.drawImage(ctx.canvas, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(s.canvas, offset * W, 0);
+    // Faint copies on each side stand in for the render's sideways blur.
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    for (const shift of [-0.03, 0.03]) ctx.drawImage(s.canvas, (offset + shift) * W, 0);
+    ctx.restore();
+  } else if (transition === 'glitch' && glitchActive(cuts, o)) {
+    const s = scratchContext(W, H);
+    if (!s) return;
+    s.drawImage(ctx.canvas, 0, 0);
+    const image = s.getImageData(0, 0, W, H);
+    glitchPixels(image.data, W, H);
+    ctx.putImageData(image, 0, 0);
   }
 }

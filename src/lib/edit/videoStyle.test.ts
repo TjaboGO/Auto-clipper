@@ -34,6 +34,7 @@ const answer = {
   sfx_on_emojis: true,
   sfx_on_title: 'other',
   sound_effects: ['skivskrap'],
+  color_look: 'film',
   progress_bar: true,
   progress_color: '#FF4D4D',
   progress_position: 'top',
@@ -58,6 +59,7 @@ test('Gemini\'s answer becomes a template in our own settings', () => {
   assert.equal(style.zoomStyle, 'cut');
   assert.equal(style.transition, 'none');
   assert.deepEqual(style.progress, { enabled: true, color: '#FF4D4D', position: 'top' });
+  assert.equal(style.color, 'film');
   assert.equal(style.removeFillers, true);
   assert.equal(style.removePauses, true);
   // It's a valid style the brand kit will keep.
@@ -91,4 +93,10 @@ test('a broken or empty answer still gives a usable template', () => {
 test('a name the AI made up never replaces one of your templates', () => {
   assert.equal(uniqueName('Podd', ['Gaming']), 'Podd');
   assert.equal(uniqueName('Podd', ['podd', 'Podd 2']), 'Podd 3');
+});
+
+test('a swipe or glitch is kept, other transitions become a note', () => {
+  assert.equal(styleFromAnalysis({ ...answer, cut_transition: 'swipe' }, 'x').style.transition, 'swipe');
+  assert.equal(styleFromAnalysis({ ...answer, cut_transition: 'glitch' }, 'x').style.transition, 'glitch');
+  assert.equal(styleFromAnalysis({ ...answer, color_look: 'sepia' }, 'x').style.color, 'none');
 });

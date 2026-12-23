@@ -1,5 +1,6 @@
 import { cropLeft, fitRect, singleCrop, type OutputSize, type Panel, type ResolvedLayout } from './edit/layout';
 import { EMOJI_POP, EMOJI_RISE } from './edit/emoji';
+import { glitchChain, swipeFilter } from './edit/transitions';
 import { FLASH, planGlides, ZOOM_CENTER, zoomAmountExpr, type ZoomPlan } from './edit/zoom';
 import type { CropKeyframe, SourceInfo, TimeRange } from './edit/types';
 
@@ -83,6 +84,10 @@ export interface RenderGraphInput {
   zoom?: { plan: ZoomPlan; rate?: string };
   /** White flashes at the cuts (finished clip's timeline). */
   flash?: TimeRange[];
+  /** Colour grade as ffmpeg filters (edit/color.ts), for the picture and the stock video. */
+  color?: string;
+  /** "Svep" or "Glitch" at the cuts (times on the finished clip's timeline). */
+  transition?: { kind: 'swipe' | 'glitch'; cuts: number[] };
   /** Background music: an audio input looped and cut to the clip's length, and its level. */
   music?: { input: number; volume: number };
   /** Stock video over parts of the clip: each a video input, filling the frame from `start` to `end`. */
@@ -181,6 +186,12 @@ export function buildRenderGraph(input: RenderGraphInput): { graph: string; maps
         `[wide][closer]overlay=0:0:enable='${when}'`;
     }
   }
+  if (input.color) video += `,${input.color}`;
+  if (input.transition?.cuts.length) {
+    const { kind, cuts } = input.transition;
+    const { w, h } = input.out;
+    video += `,${kind === 'swipe' ? swipeFilter(cuts, w, h) : glitchChain(cuts, w, h)}`;
+  }
   if (input.flash?.length) {
     const when = input.flash.map((f) => `between(t,${num(f.start)},${num(f.end)})`).join('+');
     video += `,drawbox=x=0:y=0:w=iw:h=ih:color=white@${num(FLASH.alpha)}:t=fill:enable='${when}'`;
@@ -196,6 +207,7 @@ export function buildRenderGraph(input: RenderGraphInput): { graph: string; maps
     (input.broll ?? []).forEach((b, i) => {
       graph +=
         `;[${b.input}:v]scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1,` +
+        (input.color ? `${input.color},` : '') +
         `setpts=PTS-STARTPTS+${num(b.start)}/TB[br${i}]` +
         `;[${current}][br${i}]overlay=0:0:eof_action=pass:enable='between(t,${num(b.start)},${num(b.end)})'[vb${i}]`;
       current = `vb${i}`;

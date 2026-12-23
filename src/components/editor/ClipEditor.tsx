@@ -8,7 +8,7 @@ import { MIN_CLIP_SECONDS } from '@/lib/edit/presets';
 import { CAPTION_FONTS, setCustomFonts } from '@/lib/edit/fonts';
 import { sentencesToTranslate, translatedWords } from '@/lib/edit/translation';
 import { clipEmojiShows, EMOJIS, emojiRect } from '@/lib/edit/emoji';
-import { flashWindows, zoomPlan } from '@/lib/edit/zoom';
+import { cutTimes, flashWindows, zoomPlan } from '@/lib/edit/zoom';
 import { sfxEvents } from '@/lib/edit/sfx';
 import {
   applyReframe,
@@ -148,6 +148,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
     [resolved.layout, edit, spokenWords, kept, duration],
   );
   const flash = useMemo(() => (edit.transition === 'flash' ? flashWindows(kept) : []), [edit.transition, kept]);
+  const finishedCuts = useMemo(() => cutTimes(kept), [kept]);
   // The same sound effects, at the same moments, as the render.
   const sfx = useMemo(
     () => ({
@@ -686,6 +687,7 @@ export function ClipEditor({ initial }: { initial: EditorPayload }) {
             emojiRect={emojiRect(metrics)}
             zoom={zoom}
             flash={flash}
+            cuts={finishedCuts}
             sfx={sfx}
             music={musicPreview}
             broll={brollPreview}
