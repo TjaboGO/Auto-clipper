@@ -274,6 +274,7 @@ async function renderSuggestions(opts: {
 
     let layout: RenderedClip['layout'];
     let clipDuration = end - start;
+    let introSec: number | undefined;
     try {
       const window = editWindow({ start, end }, source.duration);
       const analysis = needsFramingAnalysis(source) ? await analyzeFraming(sourcePath, start, end, source) : null;
@@ -343,6 +344,7 @@ async function renderSuggestions(opts: {
       const result = await renderClipEdit({ sourcePath, data, edit, outPath, workDir, name: `clip_${index}` });
       layout = result.layout;
       clipDuration = result.duration;
+      introSec = result.introSec;
       writeEditorData(jobId, id, data);
       writeClipEdit(jobId, id, edit);
       writeRenderedEdit(jobId, id, edit);
@@ -358,7 +360,8 @@ async function renderSuggestions(opts: {
     }
 
     try {
-      await generateThumbnail(outPath, path.join(outDir, `clip_${index}.jpg`));
+      // A picture of the clip itself, not of the intro.
+      await generateThumbnail(outPath, path.join(outDir, `clip_${index}.jpg`), (introSec ?? 0) + 0.3);
     } catch (err) {
       console.warn(`[pipeline] thumbnail generation failed for ${filename}:`, err);
     }
@@ -370,6 +373,7 @@ async function renderSuggestions(opts: {
       id,
       filename,
       durationSec: clipDuration,
+      ...(introSec ? { introSec } : {}),
       wordTiming: exact ? 'exact' : 'estimated',
       layout,
       version: 1,

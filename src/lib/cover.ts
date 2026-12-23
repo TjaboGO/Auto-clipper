@@ -79,6 +79,8 @@ export async function makeCover(jobId: string, clipId: string, at: number, opts:
     title: { enabled: opts.title && text !== '', text, duration: 'all' },
     zoom: 'off',
     transition: 'none',
+    intro: null,
+    outro: null,
     sfx: { ...edit.sfx, cuts: 'none', emojis: false, title: 'none' },
     progress: { ...edit.progress, enabled: false },
     music: null,

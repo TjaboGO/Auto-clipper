@@ -70,11 +70,11 @@ export async function makeVisionCopy(
  * Grab a single JPEG frame from a rendered clip, for gallery thumbnails.
  * Half the clip's size, whatever its format.
  */
-export async function generateThumbnail(clipPath: string, outPath: string): Promise<void> {
+export async function generateThumbnail(clipPath: string, outPath: string, at = 0.3): Promise<void> {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   await run('ffmpeg', [
     '-y',
-    '-ss', '0.3',
+    '-ss', String(at),
     '-i', clipPath,
     '-frames:v', '1',
     '-vf', 'scale=trunc(iw/4)*2:trunc(ih/4)*2',

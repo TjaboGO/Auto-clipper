@@ -195,3 +195,18 @@ export const startStyleFromVideo = (input: { url?: string; file?: File; name?: s
 
 export const fetchStyleJob = (id: string) =>
   call<{ job: StyleJob }>(`/api/brand/templates/from-video/${id}`, { cache: 'no-store' }, 'Kunde inte läsa hur det går.').then((b) => b.job);
+
+/** Upload an intro or outro video. */
+export const uploadClip = (file: File) =>
+  call<{ clip: import('@/lib/edit/types').BrandClip; brand: BrandInfo }>(
+    `/api/brand/clips?filename=${encodeURIComponent(file.name)}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file },
+    'Kunde inte ladda upp videon.',
+  );
+
+export const deleteClip = (id: string) =>
+  call<{ brand: BrandInfo }>(`/api/brand/clips/${encodeURIComponent(id)}`, { method: 'DELETE' }, 'Kunde inte ta bort videon.').then(
+    (b) => b.brand,
+  );
+
+export const clipUrl = (id: string) => `/api/brand/clips/${encodeURIComponent(id)}`;

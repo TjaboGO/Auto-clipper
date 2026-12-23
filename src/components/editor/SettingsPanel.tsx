@@ -1084,6 +1084,43 @@ export function SettingsPanel(props: SettingsPanelProps) {
                 </FileButton>
               </>
             )}
+            <Section title="Intro och outro">
+              {(brand.clips ?? []).length === 0 ? (
+                <p className="text-xs text-gray-400">
+                  Ladda upp en kort video under{' '}
+                  <a href="/settings#intro" className="text-accent-400 hover:text-accent-300">
+                    Inställningar
+                  </a>{' '}
+                  så kan den läggas före eller efter klippet.
+                </p>
+              ) : (
+                (
+                  [
+                    ['intro', 'Intro (före klippet)'],
+                    ['outro', 'Outro (efter klippet)'],
+                  ] as const
+                ).map(([key, label]) => (
+                  <label key={key} className="block text-sm space-y-1">
+                    <span>{label}</span>
+                    <select
+                      value={edit[key] ?? ''}
+                      onChange={(e) => set({ ...edit, [key]: e.target.value || null })}
+                      className="w-full rounded-md bg-base-800 px-2 py-1.5"
+                    >
+                      <option value="">Inget</option>
+                      {(brand.clips ?? []).map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.duration.toFixed(1)} s)
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))
+              )}
+              {(edit.intro || edit.outro) && (
+                <p className="text-xs text-gray-400">Läggs på när klippet renderas. Förhandsvisningen visar bara klippet.</p>
+              )}
+            </Section>
           </>
         )}
 

@@ -97,6 +97,9 @@ export interface NleProject {
   music?: NleMedia | null;
   /** The sound effects, as one track from the start of the clip. */
   effects?: NleMedia | null;
+  /** Your intro before and outro after the clip (with their sound). */
+  intro?: NleMedia | null;
+  outro?: NleMedia | null;
 }
 
 function esc(text: string): string {
@@ -199,9 +202,14 @@ function wholeCut(media: NleMedia, at: number, length: number, rate: NleRate): T
 export function buildXmeml(p: NleProject): string {
   const files = new Files(p);
   const rate = p.rate;
-  const cuts = timelineCuts(p.kept, p.video.start, rate);
-  const length = cuts.length ? cuts[cuts.length - 1].end : 0;
+  const raw = timelineCuts(p.kept, p.video.start, rate);
+  const length = raw.length ? raw[raw.length - 1].end : 0;
   const lengthSec = length / rateFps(rate);
+  // Everything about the clip sits after the intro.
+  const offset = p.intro ? toFrames(p.intro.duration, rate) : 0;
+  const shift = (c: TimelineCut): TimelineCut => ({ ...c, start: c.start + offset, end: c.end + offset });
+  const cuts = raw.map(shift);
+  const first = p.intro ? 1 : 0; // the clip's parts come after the intro in their tracks
   const sound = p.video.hasAudio;
   const both = { video: true, audio: sound };
 
@@ -209,9 +217,9 @@ export function buildXmeml(p: NleProject): string {
   const v1 = cuts.map((cut, i) => {
     const links: Item['links'] = sound
       ? [
-          { id: `video-${i + 1}`, kind: 'video', track: 1, index: i + 1 },
-          { id: `sound-l-${i + 1}`, kind: 'audio', track: 1, index: i + 1 },
-          { id: `sound-r-${i + 1}`, kind: 'audio', track: 2, index: i + 1 },
+          { id: `video-${i + 1}`, kind: 'video', track: 1, index: i + 1 + first },
+          { id: `sound-l-${i + 1}`, kind: 'audio', track: 1, index: i + 1 + first },
+          { id: `sound-r-${i + 1}`, kind: 'audio', track: 2, index: i + 1 + first },
         ]
       : undefined;
     return itemXml({ id: `video-${i + 1}`, media: p.video, cut, kind: 'video', links }, files, both, rate);
@@ -229,9 +237,9 @@ export function buildXmeml(p: NleProject): string {
               kind: 'audio',
               channel,
               links: [
-                { id: `video-${i + 1}`, kind: 'video', track: 1, index: i + 1 },
-                { id: `sound-l-${i + 1}`, kind: 'audio', track: 1, index: i + 1 },
-                { id: `sound-r-${i + 1}`, kind: 'audio', track: 2, index: i + 1 },
+                { id: `video-${i + 1}`, kind: 'video', track: 1, index: i + 1 + first },
+                { id: `sound-l-${i + 1}`, kind: 'audio', track: 1, index: i + 1 + first },
+                { id: `sound-r-${i + 1}`, kind: 'audio', track: 2, index: i + 1 + first },
               ],
             },
             files,
@@ -243,17 +251,40 @@ export function buildXmeml(p: NleProject): string {
     }
   }
 
+  // The intro before and the outro after, with their sound.
+  const ends: [string, NleMedia | null | undefined, number][] = [
+    ['intro', p.intro, 0],
+    ['outro', p.outro, offset + length],
+  ];
+  if (p.intro || p.outro) while (audioTracks.length < 2) audioTracks.push([]);
+  for (const [id, media, at] of ends) {
+    if (!media) continue;
+    const frames = toFrames(media.duration, rate);
+    const cut: TimelineCut = { in: 0, out: frames, start: at, end: at + frames };
+    const video = itemXml({ id, media, cut, kind: 'video' }, files, { video: true, audio: true }, rate);
+    const audio = [1, 2].map((channel) =>
+      itemXml({ id: `${id}-sound-${channel}`, media, cut, kind: 'audio', channel }, files, { video: true, audio: true }, rate),
+    );
+    if (id === 'intro') {
+      v1.unshift(video);
+      audio.forEach((item, c) => audioTracks[c].unshift(item));
+    } else {
+      v1.push(video);
+      audio.forEach((item, c) => audioTracks[c].push(item));
+    }
+  }
+
   // V2: stock video. V3: the graphics, over everything.
   const videoTracks = [v1];
   const broll = (p.broll ?? []).flatMap((b, i) => {
     const cut = wholeCut(b, b.start, lengthSec, rate);
-    return cut ? [itemXml({ id: `broll-${i + 1}`, media: b, cut, kind: 'video' }, files, { video: true, audio: false }, rate)] : [];
+    return cut ? [itemXml({ id: `broll-${i + 1}`, media: b, cut: shift(cut), kind: 'video' }, files, { video: true, audio: false }, rate)] : [];
   });
   if (broll.length) videoTracks.push(broll);
   const graphicsCut = p.graphics ? wholeCut(p.graphics, 0, lengthSec, rate) : null;
   if (p.graphics && graphicsCut) {
     videoTracks.push([
-      itemXml({ id: 'graphics-1', media: p.graphics, cut: graphicsCut, kind: 'video', alpha: true }, files, { video: true, audio: false }, rate),
+      itemXml({ id: 'graphics-1', media: p.graphics, cut: shift(graphicsCut), kind: 'video', alpha: true }, files, { video: true, audio: false }, rate),
     ]);
   }
 
@@ -263,7 +294,7 @@ export function buildXmeml(p: NleProject): string {
     for (const channel of [1, 2]) {
       audioTracks.push([
         itemXml(
-          { id: `music-${channel}`, media: p.music, cut: musicCut, kind: 'audio', channel },
+          { id: `music-${channel}`, media: p.music, cut: shift(musicCut), kind: 'audio', channel },
           files,
           { video: false, audio: true },
           rate,
@@ -278,7 +309,7 @@ export function buildXmeml(p: NleProject): string {
     for (const channel of [1, 2]) {
       audioTracks.push([
         itemXml(
-          { id: `effects-${channel}`, media: p.effects, cut: effectsCut, kind: 'audio', channel },
+          { id: `effects-${channel}`, media: p.effects, cut: shift(effectsCut), kind: 'audio', channel },
           files,
           { video: false, audio: true },
           rate,
@@ -290,7 +321,7 @@ export function buildXmeml(p: NleProject): string {
   const track = (items: string[]) => `<track><enabled>TRUE</enabled><locked>FALSE</locked>${items.join('')}</track>`;
   return (
     `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4">` +
-    `<sequence id="sequence-1"><name>${esc(p.name)}</name><duration>${length}</duration>${rateXml(rate)}` +
+    `<sequence id="sequence-1"><name>${esc(p.name)}</name><duration>${offset + length + (p.outro ? toFrames(p.outro.duration, rate) : 0)}</duration>${rateXml(rate)}` +
     `${timecodeXml(rate)}<media>` +
     `<video><format>${videoCharacteristics(p)}</format>${videoTracks.map(track).join('')}</video>` +
     `<audio><numOutputChannels>2</numOutputChannels><format>${AUDIO_CHARACTERISTICS}</format>` +

@@ -86,6 +86,8 @@ export interface RenderedClip extends ClipSuggestion {
   youtube?: YoutubeUpload;
   /** Earlier finished uploads of the clip, newest first (for the calendar). */
   youtubeHistory?: YoutubeUpload[];
+  /** Seconds of intro at the start of the video, if it has one (subtitles are shifted past it). */
+  introSec?: number;
   /** Texts to post the clip with, written by the AI on request. */
   posts?: ClipPosts;
 }

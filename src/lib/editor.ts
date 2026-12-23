@@ -361,7 +361,7 @@ async function renderEditedClip(jobId: string, clipId: string): Promise<void> {
       name: base,
     });
     try {
-      await generateThumbnail(outPath, path.join(outDir, `${base}_v${version}.jpg`));
+      await generateThumbnail(outPath, path.join(outDir, `${base}_v${version}.jpg`), (result.introSec ?? 0) + 0.3);
     } catch (err) {
       console.warn(`[editor] thumbnail for ${filename} failed:`, err);
     }
@@ -374,6 +374,7 @@ async function renderEditedClip(jobId: string, clipId: string): Promise<void> {
       start: edit.start,
       end: edit.end,
       durationSec: result.duration,
+      introSec: result.introSec,
       layout: result.layout,
       renderState: undefined,
       editedAt: new Date().toISOString(),

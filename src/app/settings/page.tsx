@@ -12,6 +12,8 @@ import {
   fetchCookies,
   deleteMusic,
   deletePexelsKey,
+  clipUrl,
+  deleteClip,
   deleteTemplate,
   deleteYoutubeApp,
   disconnectYoutube,
@@ -23,6 +25,7 @@ import {
   savePexelsKey,
   saveYoutubeApp,
   renameTemplate,
+  uploadClip,
   uploadFont,
   uploadLogo,
   uploadMusic,
@@ -289,6 +292,42 @@ export default function SettingsPage() {
               Använd bara typsnitt du har rätt att använda i video. Fria typsnitt finns till exempel på Google Fonts.
             </p>
             {note('typsnitt')}
+          </Card>
+
+          <Card
+            id="intro"
+            title="Intro och outro"
+            intro="Korta egna videor (högst 30 sekunder) att lägga före eller efter klippen. Välj dem per klipp i redigeraren under Logga, eller spara dem i Min stil eller en mall."
+          >
+            {(brand.clips ?? []).length > 0 && (
+              <ul className="space-y-2">
+                {(brand.clips ?? []).map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center gap-3 rounded-lg bg-base-800/60 px-3 py-2">
+                    <video src={clipUrl(c.id)} preload="metadata" controls playsInline className="h-20 rounded bg-black" />
+                    <div className="text-sm mr-auto min-w-0">
+                      <p className="font-medium truncate">{c.name}</p>
+                      <p className="text-xs text-gray-400">
+                        {c.duration.toFixed(1)} s · {c.width}x{c.height}
+                      </p>
+                    </div>
+                    <SmallButton danger disabled={busy === 'intro'} onClick={() => run('intro', async () => {
+                      showBrand(await deleteClip(c.id));
+                      return `${c.name} är borttagen.`;
+                    })}>
+                      Ta bort
+                    </SmallButton>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <FileButton accept="video/*" busy={busy === 'intro'} onFile={(file) => run('intro', async () => {
+              const { clip, brand: next } = await uploadClip(file);
+              showBrand(next);
+              return `${clip.name} är uppladdad. Välj den som intro eller outro i redigeraren.`;
+            })}>
+              Ladda upp video
+            </FileButton>
+            {note('intro')}
           </Card>
 
           <Card

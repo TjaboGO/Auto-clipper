@@ -158,6 +158,9 @@ export interface ClipEdit {
   sfx: SfxSettings;
   /** Colour grade of the picture (edit/color.ts). */
   color: ColorLook;
+  /** Your own videos before and after the clip (ids in the brand kit), or null. */
+  intro: string | null;
+  outro: string | null;
 }
 
 /** Translated captions: each transcript sentence (by its index) in another language. */
@@ -182,6 +185,8 @@ export interface BrandStyle {
   removePauses?: boolean;
   sfx?: SfxSettings;
   color?: ColorLook;
+  intro?: string | null;
+  outro?: string | null;
   savedAt: string;
 }
 
@@ -209,6 +214,20 @@ export interface LogoImage {
   width: number;
   height: number;
   version: string;
+}
+
+/** A short video you uploaded, to put before (intro) or after (outro) the clips. */
+export interface BrandClip {
+  /** "v-" + a hash of the file. */
+  id: string;
+  name: string;
+  /** The stored file (H.264 .mp4) in the brand kit. */
+  file: string;
+  /** Seconds. */
+  duration: number;
+  width: number;
+  height: number;
+  addedAt: string;
 }
 
 /** A music track you uploaded, for under the clips. */
@@ -267,6 +286,8 @@ export interface BrandInfo {
   style: BrandStyle | null;
   /** Missing in brand kits from before music. */
   music?: MusicTrack[];
+  /** Your intro and outro videos (missing in older brand kits). */
+  clips?: BrandClip[];
   /** Your saved templates (missing in older brand kits). */
   templates?: StyleTemplate[];
 }

@@ -117,3 +117,25 @@ test('the sound effects get their own pair of audio tracks after the music', () 
   assert.equal(audio.match(/<track>/g)?.length, 6);
   assert.match(xml, /<clipitem id="effects-2">.*?<start>0<\/start><end>150<\/end>.*?<trackindex>2<\/trackindex>/);
 });
+
+test('an intro pushes the whole clip later and the outro comes after it', () => {
+  const xml = buildXmeml({
+    name: 'x',
+    rate: { timebase: 30, ntsc: false },
+    width: 1080,
+    height: 1920,
+    video: { file: 'video.mp4', duration: 6, start: 0, hasAudio: true },
+    kept: [{ start: 0, end: 5 }],
+    graphics: { file: 'grafik.mov', duration: 5 },
+    intro: { file: 'intro.mp4', duration: 2 },
+    outro: { file: 'outro.mp4', duration: 1 },
+  });
+  // 60 frames of intro, 150 of clip, 30 of outro.
+  assert.match(xml, /<name>x<\/name><duration>240<\/duration>/);
+  assert.match(xml, /<clipitem id="intro">.*?<start>0<\/start><end>60<\/end>/);
+  assert.match(xml, /<clipitem id="video-1">.*?<start>60<\/start><end>210<\/end>/);
+  assert.match(xml, /<clipitem id="outro">.*?<start>210<\/start><end>240<\/end>/);
+  assert.match(xml, /<clipitem id="graphics-1">.*?<start>60<\/start><end>210<\/end>/);
+  // The linked sound of the clip is now second in its tracks.
+  assert.match(xml, /<linkclipref>sound-l-1<\/linkclipref><mediatype>audio<\/mediatype><trackindex>1<\/trackindex><clipindex>2<\/clipindex>/);
+});

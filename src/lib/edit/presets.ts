@@ -152,6 +152,8 @@ export function defaultEdit(opts: {
     transition: 'none',
     sfx: { ...DEFAULT_SFX },
     color: 'none',
+    intro: null,
+    outro: null,
   };
 }
 
@@ -202,6 +204,12 @@ function sanitizeCaptions(raw: unknown, fallback: CaptionSettings): CaptionSetti
   };
 }
 
+/** An intro or outro video's id, null for none. Anything odd falls back. */
+function clipId(value: unknown, fallback: string | null): string | null {
+  if (value === null) return null;
+  return typeof value === 'string' && /^v-[0-9a-f]{8,32}$/.test(value) ? value : fallback;
+}
+
 export function sanitizeSfx(raw: unknown, fallback: SfxSettings): SfxSettings {
   if (!isObject(raw)) return fallback;
   const sounds = SFX_SOUNDS.map((s) => s.id);
@@ -249,6 +257,8 @@ export function upgradeEdit(edit: ClipEdit): ClipEdit {
     transition: oneOf(edit.transition, CUT_TRANSITIONS.map((c) => c.id), 'none'),
     sfx: sanitizeSfx(edit.sfx, DEFAULT_SFX),
     color: oneOf(edit.color, COLOR_LOOKS.map((c) => c.id), 'none'),
+    intro: clipId(edit.intro, null),
+    outro: clipId(edit.outro, null),
   };
 }
 
@@ -349,6 +359,8 @@ export function withStyle(edit: ClipEdit, style: BrandStyle, hasLogo: boolean): 
     ...(typeof style.removePauses === 'boolean' ? { removePauses: style.removePauses } : {}),
     ...(style.sfx ? { sfx: { ...style.sfx } } : {}),
     ...(style.color ? { color: style.color } : {}),
+    ...(style.intro !== undefined ? { intro: style.intro } : {}),
+    ...(style.outro !== undefined ? { outro: style.outro } : {}),
   };
 }
 
@@ -366,6 +378,8 @@ export function styleOf(edit: ClipEdit): Omit<BrandStyle, 'savedAt'> {
     removePauses: edit.removePauses,
     sfx: edit.sfx,
     color: edit.color,
+    intro: edit.intro,
+    outro: edit.outro,
   };
 }
 
@@ -389,6 +403,8 @@ export function sanitizeStyle(raw: unknown): BrandStyle | null {
     ...(typeof raw.removePauses === 'boolean' ? { removePauses: raw.removePauses } : {}),
     ...(isObject(raw.sfx) ? { sfx: sanitizeSfx(raw.sfx, DEFAULT_SFX) } : {}),
     ...(raw.color !== undefined ? { color: oneOf(raw.color, COLOR_LOOKS.map((c) => c.id), 'none') } : {}),
+    ...(raw.intro !== undefined ? { intro: clipId(raw.intro, null) } : {}),
+    ...(raw.outro !== undefined ? { outro: clipId(raw.outro, null) } : {}),
     savedAt: new Date().toISOString(),
   };
 }
@@ -473,5 +489,7 @@ export function sanitizeEdit(
     transition: oneOf(raw.transition, CUT_TRANSITIONS.map((c) => c.id), fallback.transition ?? 'none'),
     sfx: sanitizeSfx(raw.sfx, fallback.sfx ?? DEFAULT_SFX),
     color: oneOf(raw.color, COLOR_LOOKS.map((c) => c.id), fallback.color ?? 'none'),
+    intro: clipId(raw.intro, fallback.intro ?? null),
+    outro: clipId(raw.outro, fallback.outro ?? null),
   };
 }

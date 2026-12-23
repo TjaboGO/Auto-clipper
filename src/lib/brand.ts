@@ -9,7 +9,7 @@ import { captionMetrics, readFontFile } from './fontFile';
 import { probeDimensions, probeDuration, probeHasAudio } from './probe';
 import { setCustomFonts, type CustomFont } from './edit/fonts';
 import { sanitizeStyle } from './edit/presets';
-import type { BrandInfo, BrandStyle, LogoImage, MusicTrack, StyleOrigin, StyleTemplate } from './edit/types';
+import type { BrandClip, BrandInfo, BrandStyle, LogoImage, MusicTrack, StyleOrigin, StyleTemplate } from './edit/types';
 
 export const MAX_FONTS = 30;
 export const MAX_FONT_BYTES = 20 * 1024 * 1024;
@@ -26,6 +26,7 @@ const brandFile = () => path.join(/* turbopackIgnore: true */ config.brandDir, '
 const fontsDir = () => path.join(/* turbopackIgnore: true */ config.brandDir, 'fonts');
 export const logoFile = () => path.join(/* turbopackIgnore: true */ config.brandDir, 'logo.png');
 const musicDir = () => path.join(/* turbopackIgnore: true */ config.brandDir, 'music');
+const clipsDir = () => path.join(/* turbopackIgnore: true */ config.brandDir, 'clips');
 
 let cache: BrandInfo | null = null;
 
@@ -57,6 +58,16 @@ function load(): BrandInfo {
           fs.existsSync(path.join(/* turbopackIgnore: true */ musicDir(), path.basename(m.file))),
       )
     : [];
+  const clips = Array.isArray(raw.clips)
+    ? raw.clips.filter(
+        (c) =>
+          c &&
+          typeof c.id === 'string' &&
+          /^v-[0-9a-f]+$/.test(c.id) &&
+          typeof c.file === 'string' &&
+          fs.existsSync(path.join(/* turbopackIgnore: true */ clipsDir(), path.basename(c.file))),
+      )
+    : [];
   const templates = Array.isArray(raw.templates)
     ? raw.templates.flatMap((t) => {
         const style = t && typeof t.id === 'string' && /^t-[0-9a-f]{8,32}$/.test(t.id) && typeof t.name === 'string' ? sanitizeStyle(t) : null;
@@ -70,6 +81,7 @@ function load(): BrandInfo {
     logo: raw.logo && fs.existsSync(logoFile()) ? raw.logo : null,
     style: raw.style ?? null,
     music,
+    clips,
     templates,
   };
   setCustomFonts(cache.fonts);
@@ -284,6 +296,73 @@ export function saveStyle(raw: unknown): BrandStyle {
 
 export function clearStyle(): void {
   save({ ...load(), style: null });
+}
+
+// ---------------------------------------------------------------------------
+// Intro and outro videos
+// ---------------------------------------------------------------------------
+
+export const MAX_CLIP_BYTES = 200 * 1024 * 1024;
+export const MAX_INTRO_SECONDS = 30;
+const MAX_CLIPS = 10;
+
+/**
+ * Add an uploaded video as an intro or outro: stored as H.264 in an .mp4, at
+ * most MAX_INTRO_SECONDS long and no bigger than 1920 on a side. `upload` is
+ * the uploaded file, which the caller removes afterwards.
+ */
+export async function addClip(upload: string, originalName: string): Promise<BrandClip> {
+  const brand = load();
+  const clips = brand.clips ?? [];
+  if (clips.length >= MAX_CLIPS) throw new Error(`Du kan ha högst ${MAX_CLIPS} videor. Ta bort någon först.`);
+  const hash = crypto.createHash('sha1');
+  for await (const chunk of fs.createReadStream(upload)) hash.update(chunk);
+  const id = `v-${hash.digest('hex').slice(0, 10)}`;
+  if (clips.some((c) => c.id === id)) throw new Error('Den här videon är redan uppladdad.');
+  fs.mkdirSync(clipsDir(), { recursive: true });
+  const file = `${id}.mp4`;
+  const stored = path.join(/* turbopackIgnore: true */ clipsDir(), file);
+  try {
+    const sound = await probeHasAudio(upload).catch(() => false);
+    await run(
+      'ffmpeg',
+      [
+        '-v', 'error', '-y', '-i', upload, '-t', String(MAX_INTRO_SECONDS),
+        '-vf', 'scale=1920:1920:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,setsar=1',
+        '-map', '0:v:0', ...(sound ? ['-map', '0:a:0', '-c:a', 'aac', '-b:a', '160k', '-ac', '2', '-ar', '48000'] : ['-an']),
+        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', stored,
+      ],
+      {},
+      10 * 60 * 1000,
+    );
+    const { width, height } = await probeDimensions(stored);
+    const duration = await probeDuration(stored);
+    if (!(duration >= 0.3)) throw new Error('Videon är för kort.');
+    const name = path.basename(originalName).replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 80) || 'Video';
+    const clip: BrandClip = { id, name, file, duration: Math.round(duration * 100) / 100, width, height, addedAt: new Date().toISOString() };
+    save({ ...load(), clips: [...clips, clip] });
+    return clip;
+  } catch (err) {
+    fs.rmSync(stored, { force: true });
+    if (err instanceof Error && err.message === 'Videon är för kort.') throw err;
+    console.warn('[brand] could not read the video:', err);
+    throw new Error('Kunde inte läsa videon. Prova en mp4 eller mov.');
+  }
+}
+
+export function removeClip(id: string): boolean {
+  const brand = load();
+  const clip = (brand.clips ?? []).find((c) => c.id === id);
+  if (!clip) return false;
+  fs.rmSync(path.join(/* turbopackIgnore: true */ clipsDir(), path.basename(clip.file)), { force: true });
+  save({ ...load(), clips: (brand.clips ?? []).filter((c) => c.id !== id) });
+  return true;
+}
+
+/** One of your intro or outro videos, or null. */
+export function brandClip(id: string | null | undefined): { clip: BrandClip; path: string } | null {
+  const clip = (load().clips ?? []).find((c) => c.id === id);
+  return clip ? { clip, path: path.join(/* turbopackIgnore: true */ clipsDir(), path.basename(clip.file)) } : null;
 }
 
 // ---------------------------------------------------------------------------

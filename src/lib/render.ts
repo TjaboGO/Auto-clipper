@@ -2,7 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { config } from './config';
 import { run } from './exec';
-import { brandInfo, customFontPath, logoFile, musicTrack } from './brand';
+import { brandClip, brandInfo, customFontPath, logoFile, musicTrack } from './brand';
+import { joinVideos, type JoinPart } from './introOutro';
 import { buildClipAss, escapeFfmpegFilterPath } from './captions';
 import { buildRenderGraph, type RenderGraphInput } from './renderGraph';
 import { captionFont, isCustomFontId } from './edit/fonts';
@@ -12,7 +13,7 @@ import { translatedWords } from './edit/translation';
 import { cutTimes, flashWindows, planGlides, zoomPlan } from './edit/zoom';
 import { colorFilter } from './edit/color';
 import { ffmpegRate, nleRate } from './nle';
-import { probeFrameRate } from './probe';
+import { probeDuration, probeFrameRate, probeHasAudio } from './probe';
 import { brollShows } from './edit/broll';
 import { sfxBySound, sfxEvents, sfxSound } from './edit/sfx';
 import { brollPath, downloadVideo } from './pexels';
@@ -29,8 +30,10 @@ import type { ClipEdit, ClipEditorData, TimeRange } from './edit/types';
 
 export interface RenderResult {
   layout: ResolvedLayout;
-  /** Length of the finished clip, after the cuts. */
+  /** Length of the finished clip, after the cuts, with any intro and outro. */
   duration: number;
+  /** Seconds of intro at the start. */
+  introSec?: number;
   /** Why the layout isn't what was asked for, if it isn't. */
   note?: string;
 }
@@ -243,6 +246,13 @@ export async function renderClipEdit(opts: {
   fs.writeFileSync(graphPath, graph, 'utf-8');
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  // Your intro and outro are joined on afterwards; the clip is made in high
+  // quality first, so it isn't compressed hard twice.
+  const intro = brandClip(edit.intro);
+  const outro = brandClip(edit.outro);
+  const join = !!intro || !!outro;
+  const master = opts.master ?? (join ? { rate: '' } : undefined);
+  const mainPath = join ? path.join(/* turbopackIgnore: true */ workDir, `${name}-main.mp4`) : outPath;
   await run(
     'ffmpeg',
     [
@@ -258,17 +268,28 @@ export async function renderClipEdit(opts: {
       ...maps,
       ...(opts.master ? ['-r', opts.master.rate] : []),
       '-c:v', 'libx264',
-      '-preset', opts.master ? 'fast' : 'veryfast',
-      '-crf', opts.master ? '17' : '21',
+      '-preset', master ? 'fast' : 'veryfast',
+      '-crf', master ? '17' : '21',
       '-pix_fmt', 'yuv420p',
       '-c:a', 'aac',
-      '-b:a', opts.master ? '192k' : '128k',
-      ...(opts.master ? ['-ac', '2', '-ar', '48000'] : []),
+      '-b:a', master ? '192k' : '128k',
+      ...(master ? ['-ac', '2', '-ar', '48000'] : []),
       '-movflags', '+faststart',
-      outPath,
+      mainPath,
     ],
     {},
     Math.max(600, 20 * length) * 1000,
   );
-  return { layout, duration, note };
+  if (!join) return { layout, duration, note };
+
+  const main: JoinPart = { path: mainPath, duration: await probeDuration(mainPath), hasAudio: await probeHasAudio(mainPath) };
+  const pieces: JoinPart[] = [];
+  for (const found of [intro, null, outro]) {
+    if (found) pieces.push({ path: found.path, duration: found.clip.duration, hasAudio: await probeHasAudio(found.path) });
+    else if (found === null) pieces.push(main);
+  }
+  const rate = opts.master?.rate ?? ffmpegRate(nleRate(await probeFrameRate(mainPath)));
+  await joinVideos(pieces, outPath, { width: out.w, height: out.h, rate, master: !!opts.master });
+  fs.rmSync(mainPath, { force: true });
+  return { layout, duration: await probeDuration(outPath), introSec: intro?.clip.duration, note };
 }

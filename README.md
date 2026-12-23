@@ -74,6 +74,9 @@ och appen:
     hörs både i förhandsvisningen och i den färdiga videon
 27. Har färglooks (varm, kall, livlig, filmisk, matt, svartvit) och fler övergångar vid klippen
     (Svep och Glitch). Förhandsvisningen visar samma färger och rörelser som den färdiga videon
+28. Lägger ditt intro före och ditt outro efter klippen (egna videor på högst 30 sekunder, valda
+    per klipp eller sparade i en mall). Undertexterna skjuts fram förbi introt, och exporten till
+    Premiere och DaVinci har dem med på tidslinjen
 
 Allt körs i en enda container: Next.js-appen, ffmpeg för videoklippning, Python/OpenCV för
 ansiktsspårningen och faster-whisper för ordtimingen.
@@ -418,6 +421,6 @@ ordtiming, `yt-dlp` för YouTube-nedladdning.
 20. ~~Ljudeffekter: whoosh eller pop vid klippen, pop när en emoji dyker upp, ett ljud när rubriken
     kommer~~ (klar)
 21. ~~Fler övergångar (Svep, Glitch) och färgsättning (varm, kall, filmisk, svartvit ...)~~ (klar)
-22. Intro och outro i mallarna
+22. ~~Intro och outro i mallarna~~ (klar)
 23. Publicera till TikTok
 24. Engelskt gränssnitt

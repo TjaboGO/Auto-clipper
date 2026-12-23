@@ -5,7 +5,8 @@ import fs from 'fs';
 import path from 'path';
 import { readClipEdit, readEditorData, readRenderedEdit } from './editor';
 import { jobOutputDir } from './paths';
-import { buildSrt, buildVtt, subtitleCues } from './edit/subtitles';
+import { buildSrt, buildVtt, shiftCues, subtitleCues } from './edit/subtitles';
+import { jobStore } from './jobStore';
 import { captionWords, keptRanges, outputDuration } from './edit/timeline';
 import { captionLanguage } from './edit/translation';
 import { safeFileName, type ZipEntry } from './zip';
@@ -20,7 +21,8 @@ export function clipSubtitles(jobId: string, clipId: string, format: SubtitleFor
   if (!data || !edit) return null;
   const kept = keptRanges(edit, data.words);
   if (kept.length === 0) return null;
-  const cues = subtitleCues(captionWords(edit, data.words, kept), outputDuration(kept));
+  const introSec = jobStore.get(jobId)?.clips?.find((c) => c.id === clipId)?.introSec ?? 0;
+  const cues = shiftCues(subtitleCues(captionWords(edit, data.words, kept), outputDuration(kept)), introSec);
   return format === 'vtt' ? buildVtt(cues) : buildSrt(cues);
 }
 

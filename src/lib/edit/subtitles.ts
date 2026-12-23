@@ -54,6 +54,11 @@ function stamp(seconds: number, separator: ',' | '.'): string {
   return `${pad(h)}:${pad(m)}:${pad(s)}${separator}${pad(ms % 1000, 3)}`;
 }
 
+/** The cues moved `seconds` later (past an intro). */
+export function shiftCues(cues: SubtitleCue[], seconds: number): SubtitleCue[] {
+  return seconds ? cues.map((c) => ({ ...c, start: c.start + seconds, end: c.end + seconds })) : cues;
+}
+
 export function buildSrt(cues: SubtitleCue[]): string {
   return cues.map((c, i) => `${i + 1}\n${stamp(c.start, ',')} --> ${stamp(c.end, ',')}\n${c.lines.join('\n')}\n`).join('\n');
 }
