@@ -12,7 +12,7 @@ import { captionPreset } from '@/lib/edit/presets';
 import { clipLength, formatClock, isTemplateChoice, type JobOptions } from '@/lib/jobOptions';
 import { captionLanguage } from '@/lib/edit/translation';
 import { builtInLook } from '@/lib/edit/looks';
-import type { Chapter, ClipPosts, ClipScores, YoutubeUpload } from '@/lib/types';
+import type { Chapter, ClipPosts, ClipScores, TiktokUpload, YoutubeUpload } from '@/lib/types';
 
 interface Clip {
   id: string;
@@ -29,6 +29,7 @@ interface Clip {
   editable?: boolean;
   renderState?: { status: 'queued' | 'rendering' | 'error'; error?: string };
   youtube?: YoutubeUpload;
+  tiktok?: TiktokUpload;
   posts?: ClipPosts;
 }
 
@@ -78,7 +79,7 @@ function optionLabels(options?: JobOptions, watched?: boolean): string[] {
   ].filter(Boolean);
 }
 
-/** A clip is being rendered again or uploaded to YouTube: keep the page up to date. */
+/** A clip is being rendered again or uploaded: keep the page up to date. */
 type ClipSort = 'score' | 'time' | 'short' | 'long';
 
 const SORTS: Record<ClipSort, string> = {
@@ -103,7 +104,9 @@ const rendering = (job: JobData) =>
     (c) =>
       (c.renderState && c.renderState.status !== 'error') ||
       c.youtube?.status === 'queued' ||
-      c.youtube?.status === 'uploading',
+      c.youtube?.status === 'uploading' ||
+      c.tiktok?.status === 'queued' ||
+      c.tiktok?.status === 'uploading',
   ) ?? false;
 
 export default function JobPage() {

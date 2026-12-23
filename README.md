@@ -77,6 +77,8 @@ och appen:
 28. Lägger ditt intro före och ditt outro efter klippen (egna videor på högst 30 sekunder, valda
     per klipp eller sparade i en mall). Undertexterna skjuts fram förbi introt, och exporten till
     Premiere och DaVinci har dem med på tidslinjen
+29. Publicerar klipp på TikTok med din egen TikTok-app: du väljer vem som ser videon, kommentarer,
+    duett och stitch, och märker reklam, så som TikTok kräver
 
 Allt körs i en enda container: Next.js-appen, ffmpeg för videoklippning, Python/OpenCV för
 ansiktsspårningen och faster-whisper för ordtimingen.
@@ -241,6 +243,8 @@ LOCALLY"). Använd gärna ett konto bara för det här. Du kan också peka `YTDL
   filen), visar procent under nedladdningen och sparar videons titel. Vanliga fel (logga in,
   åldersgräns, privat, borttagen, livesändning, för många förfrågningar) blir begripliga
   meddelanden som säger vad du kan göra.
+- `src/lib/tiktokPublish.ts` - publicering på TikTok med Content Posting API: koppla kontot, förnya
+  inloggningen (TikTok byter nyckel varje gång, den nya sparas), ladda upp i delar och följa statusen.
 - `src/lib/youtubePublish.ts` - publicering på YouTube. Du kopplar ditt konto en gång via din
   egen Google-app (OAuth), och appen sparar en nyckel som förnyar inloggningen (i en fil som bara
   servern kan läsa). Uppladdningen använder YouTubes återupptagbara uppladdning, så ett avbrott
@@ -321,6 +325,11 @@ LOCALLY"). Använd gärna ett konto bara för det här. Du kan också peka `YTDL
 - **Rörelseföljningen är enkel.** Den följer där det rör sig mest, så i en bild med rörelse
   överallt (publik, konfetti, snabba kameraåkningar) kan den välja fel. Då kan du beskära själv i
   redigeraren.
+- **TikTok-publicering kräver en egen app hos TikTok.** Stegen står på inställningssidan, och
+  adressen appen körs på måste börja med https. Tills TikTok har granskat din app måste TikTok-kontot
+  vara privat, och videon kan bara läggas upp som "Bara jag". För granskningen kan TikTok vilja att
+  videon hämtas från en verifierad domän i stället för att laddas upp direkt, som appen gör. TikTok-
+  publiceringen är testad mot en lokal testserver, inte mot riktiga TikTok.
 - **YouTube-publicering kräver en egen Google-app.** Det är gratis men tar tio minuter att ställa
   in (stegen står på inställningssidan). En ny app får ladda upp ungefär sex videor per dag, och
   tills Google har granskat appen blir videorna låsta som privata. Då publicerar du dem själv i
@@ -422,5 +431,5 @@ ordtiming, `yt-dlp` för YouTube-nedladdning.
     kommer~~ (klar)
 21. ~~Fler övergångar (Svep, Glitch) och färgsättning (varm, kall, filmisk, svartvit ...)~~ (klar)
 22. ~~Intro och outro i mallarna~~ (klar)
-23. Publicera till TikTok
+23. ~~Publicera till TikTok~~ (klar)
 24. Engelskt gränssnitt

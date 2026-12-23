@@ -12,6 +12,7 @@ import { config } from './config';
 import { jobStore } from './jobStore';
 import { jobOutputDir } from './paths';
 import { Queue } from './queue';
+import { readJson, writeSecret } from './secretFiles';
 import { isShort, type YoutubeRequest } from './youtubeMeta';
 import type { RenderedClip, YoutubeUpload } from './types';
 
@@ -36,21 +37,6 @@ export interface YoutubeAppStatus {
   fromEnv: boolean;
   /** Not a secret (it's in every sign-in link), shown so you can tell which app it is. */
   clientId?: string;
-}
-
-function readJson<T>(file: string): T | null {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
-  } catch {
-    return null;
-  }
-}
-
-function writeSecret(file: string, value: unknown): void {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(value, null, 2), { mode: 0o600 });
-  fs.renameSync(tmp, file);
 }
 
 function appKeys(): AppKeys | null {

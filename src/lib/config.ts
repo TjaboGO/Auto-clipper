@@ -61,6 +61,15 @@ export const config = {
   googleAuthUrl: process.env.GOOGLE_AUTH_URL || 'https://accounts.google.com/o/oauth2/v2/auth',
   googleTokenUrl: process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token',
   googleRevokeUrl: process.env.GOOGLE_REVOKE_URL || 'https://oauth2.googleapis.com/revoke',
+  // Publishing to TikTok: your own TikTok app (TIKTOK_CLIENT_KEY and
+  // TIKTOK_CLIENT_SECRET, or saved on the settings page) and the account you
+  // connect with it. The TikTok addresses can be changed for tests.
+  tiktokAppFile: path.join(/* turbopackIgnore: true */ storageDir, 'tiktok-app.json'),
+  tiktokAccountFile: path.join(/* turbopackIgnore: true */ storageDir, 'tiktok-account.json'),
+  tiktokClientKeyFromEnv: process.env.TIKTOK_CLIENT_KEY || '',
+  tiktokClientSecretFromEnv: process.env.TIKTOK_CLIENT_SECRET || '',
+  tiktokAuthUrl: process.env.TIKTOK_AUTH_URL || 'https://www.tiktok.com/v2/auth/authorize/',
+  tiktokApiUrl: (process.env.TIKTOK_API_URL || 'https://open.tiktokapis.com').replace(/\/+$/, ''),
   youtubeApiUrl: (process.env.YOUTUBE_API_URL || 'https://www.googleapis.com').replace(/\/+$/, ''),
   // The app's address as people reach it (https://clips.example.com), for
   // the address Google sends you back to. Empty = taken from the request.

@@ -88,8 +88,26 @@ export interface RenderedClip extends ClipSuggestion {
   youtubeHistory?: YoutubeUpload[];
   /** Seconds of intro at the start of the video, if it has one (subtitles are shifted past it). */
   introSec?: number;
+  /** The latest upload to TikTok, if any. */
+  tiktok?: TiktokUpload;
   /** Texts to post the clip with, written by the AI on request. */
   posts?: ClipPosts;
+}
+
+export type TiktokPrivacy = 'PUBLIC_TO_EVERYONE' | 'MUTUAL_FOLLOW_FRIENDS' | 'FOLLOWER_OF_CREATOR' | 'SELF_ONLY';
+
+/** A clip's upload to your TikTok account. */
+export interface TiktokUpload {
+  status: 'queued' | 'uploading' | 'processing' | 'done' | 'error';
+  /** 0-1 while uploading. */
+  progress?: number;
+  title: string;
+  privacy: TiktokPrivacy;
+  publishId?: string;
+  error?: string;
+  /** The clip's video file that was uploaded (a new render is a new file). */
+  filename: string;
+  at: string;
 }
 
 /** A chapter of the whole video, for its YouTube description. */

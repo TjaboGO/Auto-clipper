@@ -15,7 +15,12 @@ import {
   clipUrl,
   deleteClip,
   deleteTemplate,
+  deleteTiktokApp,
   deleteYoutubeApp,
+  disconnectTiktok,
+  fetchTiktok,
+  saveTiktokApp,
+  type TiktokSettings,
   disconnectYoutube,
   fetchPexels,
   fetchYoutube,
@@ -84,6 +89,8 @@ export default function SettingsPage() {
   const [pexels, setPexels] = useState<PexelsStatus | null>(null);
   const [pexelsKey, setPexelsKey] = useState('');
   const [youtube, setYoutube] = useState<YoutubeSettings | null>(null);
+  const [tiktok, setTiktok] = useState<TiktokSettings | null>(null);
+  const [tiktokApp, setTiktokApp] = useState({ clientKey: '', clientSecret: '' });
   const [googleApp, setGoogleApp] = useState({ clientId: '', clientSecret: '' });
   const [cookieText, setCookieText] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -112,8 +119,16 @@ export default function SettingsPage() {
     fetchYoutube()
       .then(setYoutube)
       .catch(() => undefined);
+    fetchTiktok()
+      .then(setTiktok)
+      .catch(() => undefined);
     // Back from connecting a YouTube account.
     const params = new URLSearchParams(window.location.search);
+    const tiktokFailed = params.get('tiktok_error');
+    if (tiktokFailed || params.get('tiktok') === 'connected') {
+      setMessage(tiktokFailed ? { text: tiktokFailed, error: true, section: 'tiktok' } : { text: 'TikTok-kontot är kopplat.', section: 'tiktok' });
+      window.history.replaceState(null, '', `${window.location.pathname}#tiktok`);
+    }
     const failed = params.get('youtube_error');
     if (failed || params.get('youtube') === 'connected') {
       setMessage(failed ? { text: failed, error: true, section: 'publicera' } : { text: 'YouTube-kontot är kopplat.', section: 'publicera' });
@@ -562,6 +577,106 @@ export default function SettingsPage() {
           videor låsta som privata, så då kan du publicera dem själv i YouTube Studio.
         </p>
         {note('publicera')}
+      </Card>
+
+      <Card
+        id="tiktok"
+        title="Publicera på TikTok"
+        intro="Ladda upp klipp direkt till ditt TikTok-konto. Det kräver en egen app hos TikTok (gratis), som du gör en gång."
+      >
+        {tiktok?.app.configured ? (
+          <>
+            {tiktok.account.connected ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-sm text-accent-300 mr-auto">
+                  Kopplad till {tiktok.account.nickname ?? 'ditt konto'}
+                  {tiktok.account.connectedAt ? <span className="text-gray-500"> · {date(tiktok.account.connectedAt)}</span> : null}
+                </p>
+                <SmallButton danger disabled={busy === 'tiktok'} onClick={() => run('tiktok', async () => {
+                  const account = await disconnectTiktok();
+                  setTiktok((t) => (t ? { ...t, account } : t));
+                  return 'Kontot är frånkopplat.';
+                })}>
+                  Koppla från
+                </SmallButton>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-3">
+                <p className="text-sm text-gray-400 mr-auto">Inget konto kopplat än.</p>
+                <a href="/api/tiktok/connect" className="rounded-lg bg-accent-500 hover:bg-accent-400 px-4 py-2 text-sm font-semibold">
+                  Koppla TikTok-konto
+                </a>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500">
+              <span className="mr-auto break-all">TikTok-app: {tiktok.app.clientKey}</span>
+              {!tiktok.app.fromEnv && (
+                <SmallButton danger disabled={busy === 'tiktok'} onClick={() => run('tiktok', async () => {
+                  const app = await deleteTiktokApp();
+                  setTiktok((t) => (t ? { ...t, app, account: { connected: false } } : t));
+                  return 'TikTok-appen är borttagen.';
+                })}>
+                  Byt app
+                </SmallButton>
+              )}
+            </div>
+          </>
+        ) : (
+          <>
+            <ol className="text-sm text-gray-300 list-decimal pl-5 space-y-1">
+              <li>Gå till developers.tiktok.com, logga in och skapa en app.</li>
+              <li>Lägg till Login Kit och Content Posting API, och slå på Direct Post.</li>
+              <li>Be om rättigheterna user.info.basic och video.publish.</li>
+              <li>Lägg till den här adressen som Redirect URI (den måste börja med https):</li>
+            </ol>
+            {tiktok && (
+              <p className="font-mono text-xs bg-base-800 rounded-md px-3 py-2 break-all select-all">{tiktok.redirectUri}</p>
+            )}
+            <p className="text-sm text-gray-300">5. Klistra in client key och client secret här.</p>
+            <form
+              className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]"
+              onSubmit={(e) => {
+                e.preventDefault();
+                run('tiktok', async () => {
+                  const app = await saveTiktokApp(tiktokApp.clientKey, tiktokApp.clientSecret);
+                  setTiktok((t) => (t ? { ...t, app, account: { connected: false } } : t));
+                  setTiktokApp({ clientKey: '', clientSecret: '' });
+                  return 'TikTok-appen är sparad. Koppla nu ditt konto.';
+                });
+              }}
+            >
+              <input
+                value={tiktokApp.clientKey}
+                onChange={(e) => setTiktokApp((t) => ({ ...t, clientKey: e.target.value }))}
+                placeholder="Client key"
+                aria-label="Client key"
+                autoComplete="off"
+                className="min-w-0 rounded-lg bg-base-800 px-3 py-2 text-sm"
+              />
+              <input
+                type="password"
+                value={tiktokApp.clientSecret}
+                onChange={(e) => setTiktokApp((t) => ({ ...t, clientSecret: e.target.value }))}
+                placeholder="Client secret"
+                aria-label="Client secret"
+                autoComplete="off"
+                className="min-w-0 rounded-lg bg-base-800 px-3 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                disabled={busy === 'tiktok' || !tiktokApp.clientKey.trim() || !tiktokApp.clientSecret.trim()}
+                className="rounded-lg bg-accent-500 hover:bg-accent-400 disabled:opacity-50 px-4 py-2 text-sm font-semibold"
+              >
+                Spara
+              </button>
+            </form>
+          </>
+        )}
+        <p className="text-xs text-gray-500">
+          Tills TikTok har granskat din app kan bara privata konton kopplas, och videorna läggs upp som &quot;Bara jag&quot;.
+          Du kan sedan göra dem offentliga i TikTok-appen.
+        </p>
+        {note('tiktok')}
       </Card>
 
       <Card

@@ -210,3 +210,27 @@ export const deleteClip = (id: string) =>
   );
 
 export const clipUrl = (id: string) => `/api/brand/clips/${encodeURIComponent(id)}`;
+
+export interface TiktokSettings {
+  app: { configured: boolean; fromEnv: boolean; clientKey?: string };
+  account: { connected: boolean; nickname?: string; connectedAt?: string };
+  /** The address to add in the TikTok app. */
+  redirectUri: string;
+}
+
+export const fetchTiktok = () => call<TiktokSettings>('/api/tiktok', { cache: 'no-store' }, 'Kunde inte läsa TikTok-inställningen.');
+
+export const saveTiktokApp = (clientKey: string, clientSecret: string) =>
+  call<{ app: TiktokSettings['app'] }>(
+    '/api/tiktok/app',
+    { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientKey, clientSecret }) },
+    'Kunde inte spara TikTok-appen.',
+  ).then((b) => b.app);
+
+export const deleteTiktokApp = () =>
+  call<{ app: TiktokSettings['app'] }>('/api/tiktok/app', { method: 'DELETE' }, 'Kunde inte ta bort TikTok-appen.').then((b) => b.app);
+
+export const disconnectTiktok = () =>
+  call<{ account: TiktokSettings['account'] }>('/api/tiktok/account', { method: 'DELETE' }, 'Kunde inte koppla från kontot.').then(
+    (b) => b.account,
+  );
